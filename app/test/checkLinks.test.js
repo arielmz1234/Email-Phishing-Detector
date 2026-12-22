@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { checkLinks } from "../src/checkLinks.js";
+const types = (url, label = url) => checkLinks([{ url, label }]).map((f) => f.type).sort();
+const cases = [
+  // suspicious
+  ["http://192.0.2.7/login", undefined, ["ip_link"]],
+  ["http://3221225991/login", undefined, ["ip_link"]],
+  ["http://[2001:db8::1]/", undefined, ["ip_link"]],
+  ["http://192.0.2.7/login", "https://www.paypal.com", ["ip_link", "link_mismatch"]],
+  ["https://prize.example.top/", undefined, ["rare_ending"]],
+  ["https://bit.ly/abc", undefined, ["short_link"]],
+  ["https://pаypal.com/", "Login", ["odd_letters"]],
+  ["https://paypal.com@evil.example/", "Login", ["at_sign"]],
+  ["https://paypal.com.evil.example/", "paypal.com", ["link_mismatch"]],
+  ["https://notpaypal.com/", "paypal.com", ["link_mismatch"]],
+  // normal, must stay quiet
+  ["https://example.com/menu", undefined, []],
+  ["https://www.paypal.com/x", "paypal.com", []],
+  ["https://help.paypal.com/x", "www.paypal.com", []],
+  ["https://example.com/f", "invoice.pdf", []],
+  ["https://example.com/f", "Click here to visit paypal.com now", []],
+  ["https://EXAMPLE.com/", "Example.COM", []],
+  ["https://example.co.il/", "example.co.il", []],
+  ["mailto:dana@example.com", "dana@example.com", []],
+  ["#top", "Top", []], ["", "", []], ["http://", "x", []],
+];
+for (const [url, label, want] of cases) test(`${url} [${label ?? "same"}]`, () => assert.deepEqual(types(url, label), want));
+test("same problem on the same site is reported once", () => assert.equal(checkLinks(Array.from({length:500},(_, i) => ({url:"http://192.0.2.7/"+i,label:"x"}))).length, 1));
+test("nasty input is quick", () => {
+  const t = performance.now();
+  checkLinks([{ url: "http://a.example/", label: "a.".repeat(200000) }, { url: "http://" + "a.".repeat(200000), label: "www." + "-".repeat(200000) }, ...Array.from({length:20000},(_, i)=>({url:`http://h${i}.top/`,label:"x"}))]);
+  assert.ok(performance.now() - t < 1000);
+});

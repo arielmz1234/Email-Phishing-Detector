@@ -1,0 +1,54 @@
+import { isIP } from "node:net";
+
+const RARE_ENDINGS = ["zip", "mov", "top", "xyz", "tk", "click", "icu", "gq", "cam", "buzz"];
+const SHORTENERS = ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "ow.ly"];
+const LOOKS_LIKE_ADDRESS = /^(https?:\/\/|www\.)|\.(com|org|net|gov|edu|io|il)(\/|$)/i;
+
+export function checkLinks(links) {
+  const findings = new Map();
+
+  for (const { url, label } of links) {
+    const address = URL.parse(url);
+    if (!address || !["http:", "https:"].includes(address.protocol)) continue;
+
+    const host = withoutWww(address.hostname);
+    const add = (type, message) => findings.set(type + host, { type, message, url });
+
+    if (isIP(host.replace(/[\[\]]/g, ""))) {
+      add("ip_link", `Link goes to a bare IP address (${host}) instead of a website name`);
+    }
+    if (RARE_ENDINGS.includes(host.split(".").at(-1))) {
+      add("rare_ending", `Website ending is often used in scams: ${host}`);
+    }
+    if (SHORTENERS.includes(host)) {
+      add("short_link", `Shortened link hides where it really goes: ${host}`);
+    }
+    if (host.includes("xn--")) {
+      add("odd_letters", `Website name uses special letters that can imitate others: ${host}`);
+    }
+    if (address.username) {
+      add("at_sign", `Everything before the @ is a disguise, the link really goes to ${host}`);
+    }
+
+    const shownHost = hostInLabel(label);
+    if (shownHost && !sameSite(shownHost, host)) {
+      add("link_mismatch", `Link shows ${shownHost} but goes to ${host}`);
+    }
+  }
+
+  return [...findings.values()];
+}
+
+function hostInLabel(label) {
+  if (/\s/.test(label) || !LOOKS_LIKE_ADDRESS.test(label)) return null;
+  const address = URL.parse(/^https?:/i.test(label) ? label : "http://" + label);
+  return address && withoutWww(address.hostname);
+}
+
+function sameSite(a, b) {
+  return a === b || a.endsWith("." + b) || b.endsWith("." + a);
+}
+
+function withoutWww(host) {
+  return host.replace(/^www\./, "");
+}
