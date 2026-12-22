@@ -1,5 +1,8 @@
 FROM node:24-alpine
 
+# Installs security updates that came out after this Node image was made.
+RUN apk upgrade --no-cache
+
 WORKDIR /app
 ENV NODE_ENV=production
 
@@ -8,6 +11,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY server.js ./
+COPY certs ./certs
 COPY src ./src
 COPY public ./public
 

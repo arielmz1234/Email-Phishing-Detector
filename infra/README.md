@@ -2,14 +2,71 @@
 
 Everything runs in `eu-north-1` (Stockholm) and is split into two Terraform projects:
 
-| Project | What it creates | When |
+| Project | What it creates | Time |
 |---|---|---|
-| `foundation` | Network, database, image storage, cost warnings | In advance, because the database is slow to create |
+| `foundation` | Network, database, image storage, cost warnings | About 20 minutes, so it's created in advance |
+| `app` | NAT Gateway, load balancer, two servers, their permissions | A few minutes, so it's created during the demo |
 
-## First time only
+## Create everything
+
+Needs [Terraform](https://developer.hashicorp.com/terraform/install), the
+[AWS CLI](https://aws.amazon.com/cli/), Docker, and Git Bash on Windows.
+
+**1. Sign in.** The browser opens. The access is temporary, up to 12 hours.
+
+```
+aws login
+```
+
+**2. Network and database.** Run from this folder.
+
+```
+cd foundation
+terraform init
+terraform apply
+cd ..
+```
+
+**3. Upload the app's image.** The version can't be used twice. It has to match `image_version` in
+`app/servers.tf`.
+
+```
+bash push-image.sh 1.0.1
+```
+
+**4. Servers and load balancer.** The last line shows the website's address. New servers need a few
+minutes to start.
+
+```
+cd app
+terraform init
+terraform apply
+```
+
+## Release a new version
+
+Choose a new version, upload it (step 3), change `image_version` in `app/servers.tf`, and run
+`terraform apply` in `app`. New servers start before the old ones stop.
+
+## Delete everything
+
+The servers first, because they use the network.
+
+```
+cd app
+terraform destroy
+cd ../foundation
+terraform destroy
+```
+
+This leaves the bucket with Terraform's notes, because Terraform didn't create it. Delete it by hand
+last, in the S3 page: **Empty**, then **Delete**.
+
+## First time in a new AWS account
 
 Terraform keeps its notes (the state) in a private bucket, which has to exist before Terraform runs.
-Bucket names are unique in the whole world, so choose another one and write it in `state.s3.tfbackend`.
+Bucket names are unique in the whole world, so choose another one, and write it in both `main.tf`
+files (three places).
 
 ```
 aws s3api create-bucket --bucket NAME --region eu-north-1 --create-bucket-configuration LocationConstraint=eu-north-1
@@ -23,23 +80,6 @@ Create `foundation/terraform.tfvars`, which stays out of Git:
 alert_email = "you@example.com"
 ```
 
-## Create
-
-```
-aws login
-cd foundation
-terraform init -backend-config="../state.s3.tfbackend"
-terraform apply
-```
-
-The first run takes about 20 minutes, almost all of it for the database and its standby copy.
-
-## Delete everything
-
-```
-cd foundation
-terraform destroy
-```
-
-This leaves the bucket with Terraform's notes, because Terraform didn't create it. Delete it by hand
-last, in the S3 page: **Empty**, then **Delete**.
+The first `apply` in `app` can fail with "Access denied when attempting to assume role
+AWSServiceRoleForAutoScaling". AWS creates that role on first use, and it takes a minute to work.
+Run `terraform apply` again.

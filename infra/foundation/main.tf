@@ -8,8 +8,9 @@ terraform {
     }
   }
 
-  # Terraform's notes about what it created. The bucket's name is given when running "init".
+  # Terraform's notes about what it created. infra/README.md explains how the bucket was made.
   backend "s3" {
+    bucket       = "phishing-check-terraform-5f38c848"
     key          = "foundation.tfstate"
     region       = "eu-north-1"
     encrypt      = true

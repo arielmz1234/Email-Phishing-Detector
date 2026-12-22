@@ -29,7 +29,7 @@ const CREATE_TABLE = `
 export function createHistory(log, settings = {}) {
   const pool = new pg.Pool({
     max: 5,
-    connectionTimeoutMillis: 2000,
+    connectionTimeoutMillis: 3000,
     query_timeout: 3000,
     ...settings,
   });
