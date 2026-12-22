@@ -32,3 +32,10 @@ test("nasty input is quick", () => {
   checkLinks([{ url: "http://a.example/", label: "a.".repeat(200000) }, { url: "http://" + "a.".repeat(200000), label: "www." + "-".repeat(200000) }, ...Array.from({length:20000},(_, i)=>({url:`http://h${i}.top/`,label:"x"}))]);
   assert.ok(performance.now() - t < 1000);
 });
+
+test("a proven sender may use tracking links for its own site only", () => {
+  const link = (label) => [{ url: "https://tracking.example/abc", label }];
+  assert.equal(checkLinks(link("www.shop.example.com"), "example.com").length, 0);
+  assert.equal(checkLinks(link("www.paypal.com"), "example.com").length, 1);
+  assert.equal(checkLinks(link("www.example.com")).length, 1);
+});

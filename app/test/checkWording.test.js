@@ -17,3 +17,6 @@ test("a normal email is not flagged", () => {
   assert.deepEqual(types("Lunch", "Hi, are you free on Sunday? The menu is attached."), []);
   assert.deepEqual(types("", ""), []);
 });
+test("invisible characters cannot hide a phrase", () => {
+  assert.deepEqual(types("", "ur\u200cgent, act\u200b now"), ["urgency"]);
+});

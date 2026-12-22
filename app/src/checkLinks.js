@@ -4,7 +4,7 @@ const RARE_ENDINGS = ["zip", "mov", "top", "xyz", "tk", "click", "icu", "gq", "c
 const SHORTENERS = ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "ow.ly"];
 const LOOKS_LIKE_ADDRESS = /^(https?:\/\/|www\.)|\.(com|org|net|gov|edu|io|il)(\/|$)/i;
 
-export function checkLinks(links) {
+export function checkLinks(links, provenSite = null) {
   const findings = new Map();
 
   for (const { url, label } of links) {
@@ -31,7 +31,9 @@ export function checkLinks(links) {
     }
 
     const shownHost = hostInLabel(label);
-    if (shownHost && !sameSite(shownHost, host)) {
+    // A proven sender may show its own site while using a tracking link.
+    const isOwnSite = provenSite && shownHost && sameSite(shownHost, provenSite);
+    if (shownHost && !sameSite(shownHost, host) && !isOwnSite) {
       add("link_mismatch", `Link shows ${shownHost} but goes to ${host}`);
     }
   }

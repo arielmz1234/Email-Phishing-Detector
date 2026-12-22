@@ -1,0 +1,20 @@
+From: "PayPal Support" <support@paypa1.example>
+To: user@example.com
+Subject: Urgent: your account will be suspended
+Authentication-Results: mx.example.net; spf=softfail smtp.mailfrom=paypa1.example; dmarc=none
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="XYZ"
+
+--XYZ
+Content-Type: text/html; charset=utf-8
+
+<p>Verify your password within 24 hours:</p>
+<a href="http://192.0.2.7/login">https://www.paypal.com</a>
+
+--XYZ
+Content-Type: application/octet-stream; name="invoice.pdf.exe"
+Content-Disposition: attachment; filename="invoice.pdf.exe"
+Content-Transfer-Encoding: base64
+
+aGVsbG8=
+--XYZ--
