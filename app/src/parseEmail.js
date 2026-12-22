@@ -1,0 +1,57 @@
+import PostalMime from "postal-mime";
+import { parseDocument, DomUtils } from "htmlparser2";
+
+const HEADER = /^(from|to|subject|date|received|return-path|mime-version):/im;
+
+export async function parseEmail(rawEmail) {
+  const email = rawEmail.trim();
+  const firstBlock = email.split(/\r?\n\r?\n/)[0];
+
+  let input;
+  if (HEADER.test(firstBlock)) {
+    input = email;
+  } else {
+    // An empty line at the top means "no headers, this is all body".
+    input = "\n" + email;
+  }
+  const mail = await PostalMime.parse(input);
+
+  const html = parseDocument(mail.html ?? "");
+  const text = mail.text?.trim() || DomUtils.innerText(html).trim();
+
+  return {
+    senderName: mail.from?.name ?? "",
+    senderAddress: mail.from?.address?.toLowerCase() ?? "",
+    subject: mail.subject ?? "",
+    text,
+    links: findLinks(html, text),
+    attachments: mail.attachments.map((file) => ({
+      filename: file.filename ?? "unnamed",
+      type: file.mimeType,
+      size: file.content.byteLength,
+    })),
+  };
+}
+
+function findLinks(html, text) {
+  const links = DomUtils.getElementsByTagName("a", html)
+    .filter((a) => a.attribs.href)
+    .map((a) => ({ url: a.attribs.href, label: DomUtils.innerText(a).trim() }));
+
+  const seen = new Set(links.flatMap((link) => [link.url, link.label]));
+
+  for (const match of text.match(/https?:\/\/[^\s<>"']+/gi) ?? []) {
+    const url = removeEndPunctuation(match);
+    if (seen.has(url)) continue;
+    seen.add(url);
+    links.push({ url, label: url });
+  }
+
+  return links;
+}
+
+function removeEndPunctuation(url) {
+  let end = url.length;
+  while (".,;:!?)]".includes(url[end - 1])) end--;
+  return url.slice(0, end);
+}

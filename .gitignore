@@ -1,0 +1,11 @@
+node_modules/
+
+# Secrets
+.env
+.env.*
+
+# Terraform's state can contain sensitive details
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
