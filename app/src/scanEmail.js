@@ -10,13 +10,14 @@ export async function scanEmail(rawEmail) {
   const provenSite =
     email.senderCheck.dmarc === "pass" ? email.senderAddress.split("@").at(-1) : null;
 
-  const findings = [
-    ...checkSender(email),
-    ...checkLinks(email.links, provenSite),
-    ...checkWording(email),
-    ...checkAttachments(email.attachments),
-  ];
-  const score = calculateScore(findings);
+  const findings = addPoints({
+    sender: checkSender(email),
+    links: checkLinks(email.links, provenSite),
+    wording: checkWording(email),
+    attachments: checkAttachments(email.attachments),
+  });
+  const total = findings.reduce((sum, finding) => sum + finding.points, 0);
+  const score = Math.min(total, 100);
 
   return {
     sender: email.senderAddress,
@@ -28,11 +29,17 @@ export async function scanEmail(rawEmail) {
   };
 }
 
-// Each kind of finding counts once, and the total stops at 100.
-function calculateScore(findings) {
-  const types = new Set(findings.map((finding) => finding.type));
-  const total = [...types].reduce((sum, type) => sum + POINTS[type], 0);
-  return Math.min(total, 100);
+// Joins the four lists into one. Each kind of finding gets its points only once.
+function addPoints(findingsByCheck) {
+  const counted = new Set();
+
+  return Object.entries(findingsByCheck).flatMap(([check, findings]) =>
+    findings.map((finding) => {
+      const points = counted.has(finding.type) ? 0 : POINTS[finding.type];
+      counted.add(finding.type);
+      return { ...finding, check, points };
+    })
+  );
 }
 
 function verdictFor(score) {

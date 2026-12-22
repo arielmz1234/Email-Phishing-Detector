@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phishing Check</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="guide.css" />
+    <script type="module" src="page.js"></script>
+  </head>
+  <body>
+    <div class="layout">
+      <header>
+        <a class="name" href="#check">phishing check</a>
+        <nav aria-label="Main">
+          <a href="#check">Check an email</a>
+          <a href="#how">How it works</a>
+        </nav>
+        <button type="button" class="outline-button" data-open-guide>Get the original email</button>
+      </header>
+
+      <main>
+        <section id="check" class="reveal">
+          <h1 class="rise">Is this email trying to trick you?</h1>
+          <p class="intro">
+            Upload an email to see its risk score and every warning sign behind it.
+          </p>
+        </section>
+
+        <form id="scan-form" class="row reveal">
+          <div class="frame">
+            <label class="drop-box" id="drop-box">
+              <input type="file" id="file" accept=".eml,.txt" />
+              <span class="tag blue">Choose an email file</span>
+              <span>or drop it here</span>
+              <span class="small">.eml or .txt, up to 10 MB</span>
+            </label>
+          </div>
+          <div class="side">
+            <h2>Use the original email</h2>
+            <p>
+              It shows who really sent the message. Copied text doesn't, so we can check only
+              half of it.
+            </p>
+            <button type="button" class="watch" data-open-guide>
+              <span class="watch-icon" aria-hidden="true"></span>
+              <span>Show me how</span>
+              <span class="small">9 seconds</span>
+            </button>
+            <button type="button" id="paste-toggle" aria-expanded="false" aria-controls="paste-area">Paste the text instead</button>
+            <div id="paste-area">
+              <div>
+                <div class="paste-box">
+                  <textarea id="pasted" rows="4" dir="auto" aria-label="Email text" placeholder="Paste the email here"></textarea>
+                  <button type="submit">Check this text <span aria-hidden="true">→</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p id="status" role="status"></p>
+        </form>
+
+        <section id="result" hidden tabindex="-1" aria-labelledby="verdict">
+          <div class="row">
+            <div class="frame">
+              <div class="chart" id="chart"></div>
+            </div>
+            <div class="side">
+              <p class="score"><span id="score"></span>/100</p>
+              <h2 id="verdict"></h2>
+              <dl>
+                <dt>From</dt>
+                <dd id="sender" dir="auto"></dd>
+                <dt>Subject</dt>
+                <dd id="subject" dir="auto"></dd>
+              </dl>
+            </div>
+          </div>
+
+          <div id="partial" class="notice" hidden>
+            <h3>Sender and attachments not checked</h3>
+            <p>
+              This has only the message text, so the result is partial. Recommended: check the
+              original email.
+            </p>
+            <button type="button" class="watch" data-open-guide>
+              <span class="watch-icon" aria-hidden="true"></span>
+              <span>Show me how</span>
+              <span class="small">9 seconds</span>
+            </button>
+          </div>
+
+          <h3 id="findings-title"></h3>
+          <ul id="findings"></ul>
+        </section>
+
+        <section id="how" class="row reveal">
+          <div class="frame">
+            <div class="flow">
+              <span class="tag plain">Your email</span>
+              <div class="flow-checks">
+                <span class="tag red">Sender</span>
+                <span class="tag purple">Links</span>
+                <span class="tag indigo">Wording</span>
+                <span class="tag blue">Attachments</span>
+              </div>
+              <span class="tag green">Risk score</span>
+            </div>
+          </div>
+          <div class="side">
+            <h2>Four checks, one score</h2>
+            <p>
+              Each check looks for tricks that scammers use. Every warning sign adds points, and
+              you see exactly what was found. Links are never opened, and attachments are never run.
+            </p>
+          </div>
+        </section>
+
+        <footer>v1.0.0 · Made by Ariel M.</footer>
+      </main>
+    </div>
+
+    <dialog id="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">How to get the original email</h2>
+      <p>In Gmail, on a computer:</p>
+
+      <div class="frame">
+        <div class="screen" id="screen" data-step="1" aria-hidden="true">
+          <div class="mail-top"><b>Mail</b><span class="search">Search mail</span></div>
+          <div class="mail-menu">
+            <span class="compose">Compose</span>
+            <span class="current">Inbox</span><span>Starred</span><span>Snoozed</span>
+            <span>Sent</span><span>Drafts</span><span>More</span>
+          </div>
+
+          <div class="mail-panel scene" data-scene="1">
+            <div class="mail-tools">☐ ⟳ ⋮</div>
+            <div class="mail-row"><b>Dana</b><span>Lunch on Sunday</span><time>9:41</time></div>
+            <div class="mail-row" data-target><b>Your bank</b><span>Urgent: confirm your account</span><time>9:12</time></div>
+            <div class="mail-row"><b>Book club</b><span>Next month's book</span><time>8:30</time></div>
+            <div class="mail-row"><b>City library</b><span>Your loan ends soon</span><time>8:05</time></div>
+            <div class="mail-row"><b>Noa</b><span>Photos from the trip</span><time>7:48</time></div>
+          </div>
+
+          <div class="mail-panel scene" data-scene="2 3">
+            <div class="mail-tools">←</div>
+            <div class="mail-title">Urgent: confirm your account</div>
+            <div class="mail-from">
+              <span class="face"></span><b>Your bank</b><span class="to">to me</span>
+              <span class="mail-icons"><span>☆</span><span>↩</span><span class="dots" data-target="2">⋮</span></span>
+            </div>
+            <div class="mail-line"></div><div class="mail-line"></div><div class="mail-line short"></div>
+            <div class="mail-buttons"><span>↩ Reply</span><span>↪ Forward</span></div>
+            <div class="more-menu">
+              <span>Reply</span><span>Forward</span><hr />
+              <span>Delete</span><span>Mark as unread</span><hr />
+              <span>Report spam</span><span>Report phishing</span><hr />
+              <span>Translate</span><span>Print</span>
+              <span data-target="3">Download message</span>
+              <span>Show original</span>
+            </div>
+          </div>
+
+          <div class="our-page scene" data-scene="4">
+            <span data-target><span class="tag blue">confirm-account.eml</span></span>
+            <span>Drop it here</span>
+          </div>
+
+          <svg class="pointer" id="pointer" viewBox="0 0 16 22" width="16" height="22">
+            <path d="M1 1v16l4-4 3 7 3-1.3-3-6.7h6z" fill="#fff" stroke="#181814" stroke-width="1.3" />
+          </svg>
+        </div>
+      </div>
+
+      <ol id="steps">
+        <li>
+          <button type="button">
+            <span class="number">1</span><span>Open the email</span><span class="progress"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button">
+            <span class="number">2</span><span>Click the three dots at the top right</span><span class="progress"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button">
+            <span class="number">3</span><span>Choose <b>Download message</b></span><span class="progress"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button">
+            <span class="number">4</span><span>Upload the saved file here</span><span class="progress"></span>
+          </button>
+        </li>
+      </ol>
+
+      <div class="guide-buttons">
+        <button type="button" id="play" aria-label="Pause"></button>
+        <button type="button" id="close-guide" class="outline-button" autofocus>Got it</button>
+      </div>
+    </dialog>
+  </body>
+</html>

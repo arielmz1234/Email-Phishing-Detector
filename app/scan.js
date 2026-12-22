@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { looksLikeText } from "./src/looksLikeText.js";
 import { scanEmail } from "./src/scanEmail.js";
 
 const path = process.argv[2];
@@ -16,6 +17,11 @@ try {
   process.exit(1);
 }
 
+if (!looksLikeText(rawEmail)) {
+  console.error("This file isn't supported. Please use an .eml or .txt file.");
+  process.exit(1);
+}
+
 printResult(await scanEmail(rawEmail));
 
 function printResult({ sender, subject, score, verdict, findings, isPartial }) {
@@ -29,7 +35,7 @@ function printResult({ sender, subject, score, verdict, findings, isPartial }) {
   if (isPartial) {
     print("\nSender and attachments not checked: this file has only the message text.");
     print("Recommended: scan the original email. In Gmail on a computer, open the email,");
-    print("click the three dots, then Show original, then Download original.");
+    print("click the three dots at the top right, then Download message.");
   }
 }
 

@@ -44,6 +44,26 @@ test("an empty email is refused", async () => {
   assert.equal((await scan(undefined)).status, 400);
 });
 
+test("a file that isn't text is refused, whatever its name is", async () => {
+  const files = {
+    pdf: "%PDF-1.7\nFrom: a@example.com",
+    "zip or Word": Buffer.from([0x50, 0x4b, 3, 4, 0x14, 0, 6, 0]),
+    png: Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 13]),
+    rtf: "{\\rtf1 hello}",
+  };
+  for (const [name, content] of Object.entries(files)) {
+    const response = await scan(content);
+    assert.equal(response.status, 415, name);
+    assert.match((await response.json()).error, /isn't supported/);
+  }
+});
+
+test("Hebrew, symbols and a mention of PDF are still normal text", async () => {
+  for (const text of ["שלום, מצורף קובץ", "Price: 5€ 🙂", "See the file %PDF-1.7", "caf\u00e9\ttab"]) {
+    assert.equal((await scan(text)).status, 200, text);
+  }
+});
+
 test("a file over 10 MB is refused", async () => {
   const response = await scan("a".repeat(11 * 1024 * 1024));
   assert.equal(response.status, 413);
@@ -70,4 +90,16 @@ test("an email with too many parts is the file's fault, not a server error", asy
     "From: a@example.com\nContent-Type: multipart/mixed; boundary=X\n\n" + "--X\n\n\n".repeat(20000)
   );
   assert.equal(response.status, 422);
+});
+
+test("the page and its files load", async () => {
+  for (const path of ["/", "/style.css", "/guide.css", "/page.js", "/dropArt.js", "/followMouse.js", "/guide.js", "/motion.js", "/result.js", "/frame.svg", "/fonts/geist-mono.woff2"]) {
+    assert.equal((await fetch(address + path)).status, 200);
+  }
+});
+
+test("the page shows the same version as package.json", async () => {
+  const { version } = JSON.parse(await readFile(new URL("../package.json", import.meta.url)));
+  const page = await (await fetch(address)).text();
+  assert.ok(page.includes(`v${version} · Made by Ariel M.`));
 });

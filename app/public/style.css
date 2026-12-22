@@ -1,0 +1,237 @@
+@font-face { font-family: Heading; src: url(fonts/hanken-grotesk.woff2); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Reading; src: url(fonts/source-serif-4.woff2); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: Label; src: url(fonts/geist-mono.woff2); font-weight: 100 900; font-display: swap; }
+
+/* All the colours are here, so the whole look can be changed in one place. */
+:root {
+  --page: #f0eee9;
+  --ink: #181814;
+  --muted: #6b6761;
+  --line: #dedad3;
+  --blue: #177ee5;
+  --blue-text: #1257a6;   --blue-tint: #d0e4f6;
+  --red-text: #b0271f;    --red-tint: #f8d4d2;
+  --purple-text: #6b379c; --purple-tint: #e5d5f1;
+  --indigo-text: #4237b0; --indigo-tint: #d4d2f8;
+  --green-text: #0b6845;  --green-tint: #d3ecdf;
+  --amber-text: #7c4a00;  --amber-tint: #f6e3bf;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scrollbar-gutter: stable; }
+
+body { margin: 0; background: var(--page); color: var(--ink); font: 1.06rem/1.45 Reading, Georgia, serif; }
+h1, h2, h3 { margin: 0; font-family: Heading, system-ui, sans-serif; font-weight: 500; letter-spacing: -0.01em; }
+h1 { max-width: 14em; font-size: clamp(2rem, 4.6vw, 2.75rem); line-height: 1.15; text-wrap: balance; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.15rem; }
+p { margin: 0.5rem 0; }
+
+/* The page: a fixed menu on the left, and content between two thin lines */
+.layout { display: grid; grid-template-columns: 13rem minmax(0, 58rem); justify-content: center; padding: 0 1.25rem; }
+header { position: sticky; top: 0; align-self: start; padding: 3.5rem 1rem 1rem 0; font-family: Heading, system-ui, sans-serif; }
+.name { color: var(--ink); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.03em; text-decoration: none; }
+nav { display: grid; gap: 0.35rem; margin: 4.5rem 0 1.1rem; }
+nav a { color: var(--muted); text-decoration: none; transition: color 0.2s; }
+nav a:hover { color: var(--blue-text); }
+nav a[aria-current] { color: var(--ink); }
+nav a::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 0.6rem; background: #c9c5be; vertical-align: 0.12em; transition: background 0.3s; }
+nav a[aria-current]::after { background: var(--blue); animation: pop 0.25s ease-out, echo 2.4s linear infinite; }
+main { min-height: 100vh; padding: 9.5rem 0 2rem; border: solid var(--line); border-width: 0 1px; }
+
+/* The small square beside each section turns blue when you reach it */
+main > section, main > form { position: relative; }
+main > section::before, main > form::before {
+  content: "";
+  position: absolute;
+  top: 0.9rem;
+  left: -1.35rem;
+  width: 7px;
+  height: 7px;
+  background: #a9a59e;
+  transition: background 0.3s;
+}
+main > .active::before { background: var(--blue); animation: pop 0.25s ease-out, echo 2.4s linear infinite; }
+
+/* When a square lights up it pops, then sends out a pale copy every 2.4 seconds */
+@keyframes pop { from { transform: scale(0.4); } }
+@keyframes echo {
+  0% { box-shadow: 0 0 0 0 rgb(23 126 229 / 0.3); }
+  6% { box-shadow: 0 0 0 4px rgb(23 126 229 / 0.17); }
+  15% { box-shadow: 0 0 0 6px rgb(23 126 229 / 0.09); }
+  40%, 100% { box-shadow: 0 0 0 7px rgb(23 126 229 / 0); }
+}
+
+#check { padding: 0 1rem 3.5rem; scroll-margin-top: 12rem; }
+footer { margin: 4rem 1rem 0; color: var(--muted); font: 0.8rem Label, Consolas, monospace; }
+.intro { max-width: 34rem; margin-top: 0.9rem; font-size: 1.15rem; }
+.row { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); border-top: 1px solid var(--line); }
+#how { margin-top: 3rem; }
+#result:not([hidden]) + #how { margin-top: 5rem; }
+.side { align-self: center; padding: 1.5rem 1.5rem 1.5rem 2rem; }
+
+.frame { padding: 16px; background: #7fb9d6 url(frame.svg) center / cover; }
+.frame > * { height: 100%; min-height: 21rem; background: var(--page); }
+
+.tag { display: inline-block; padding: 0.3rem 0.8rem; font: 0.9rem/1.35 Label, Consolas, monospace; text-align: center; }
+.blue { background: var(--blue-tint); color: var(--blue-text); }
+.red { background: var(--red-tint); color: var(--red-text); }
+.purple { background: var(--purple-tint); color: var(--purple-text); }
+.indigo { background: var(--indigo-tint); color: var(--indigo-text); }
+.green { background: var(--green-tint); color: var(--green-text); }
+.amber { background: var(--amber-tint); color: var(--amber-text); }
+.plain { border: 1px solid var(--ink); }
+
+.drop-box { position: relative; display: grid; place-content: center; justify-items: center; gap: 0.5rem; padding: 1rem; overflow: hidden; cursor: pointer; }
+.drop-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.drop-box > span { position: relative; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s; }
+.drop-box:hover .tag { transform: translateY(-3px); }
+.drop-box[data-mode="drag"] .tag { transform: scale(1.1); }
+.drop-box[data-mode="drag"] > span:not(.tag), .drop-box[data-mode="scan"] > span:not(.tag) { opacity: 0; }
+.drop-box input { position: absolute; opacity: 0; pointer-events: none; }
+.drop-box .tag { padding: 0.6rem 1.2rem; font-size: 1rem; }
+.small { color: var(--muted); font: 0.8rem Label, Consolas, monospace; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* Opens the walkthrough. Squares slide in from the right when the mouse is over it. */
+.watch { position: relative; display: inline-flex; align-items: center; gap: 0.7rem; max-width: 100%; margin-top: 0.8rem; padding: 0.4rem 0.8rem 0.4rem 0.4rem; border: 1px solid #c3beb5; background: var(--page); font: 0.95rem Heading, system-ui, sans-serif; text-align: left; transition: border-color 0.3s; }
+.watch::before { content: ""; position: absolute; inset: 0; background: conic-gradient(from 270deg at 4px 4px, #8cc4e8 90deg, transparent 0) 0 0 / 9px 9px; opacity: 0.55; clip-path: inset(0 0 0 100%); mask: linear-gradient(90deg, transparent 35%, black); transition: clip-path 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.watch > * { position: relative; }
+.watch-icon { display: grid; flex: none; place-items: center; width: 2rem; height: 2rem; background: var(--blue-tint); color: var(--blue-text); transition: background 0.3s, color 0.3s; }
+.watch-icon::before { content: ""; width: 9px; height: 11px; margin-left: 2px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.watch:hover { border-color: var(--blue); }
+.watch:hover::before { clip-path: inset(0); }
+.watch:hover .watch-icon { background: var(--blue); color: white; }
+.outline-button { padding: 0.35rem 0.65rem; border: 1px solid var(--ink); background: none; font-family: Heading, system-ui, sans-serif; font-size: 0.95rem; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.outline-button:hover { background: var(--ink); color: var(--page); }
+header .outline-button:hover { border-color: var(--blue); background: none; color: var(--blue); }
+.drop-box:has(:focus-visible), a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+/* Opens the text box. Its row grows smoothly from 0 to its full height. On a computer the form
+   already has room for it, so nothing else on the page moves. */
+#paste-toggle { display: flex; align-items: center; gap: 0.6rem; margin-top: 1rem; padding: 0; border: 0; background: none; color: var(--muted); }
+#paste-toggle:hover { color: var(--ink); }
+#paste-toggle::before { content: "+"; width: 1.15rem; background: var(--blue-tint); color: var(--blue-text); font: 0.95rem/1.15rem Label, Consolas, monospace; text-align: center; transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+#paste-toggle[aria-expanded="true"]::before { transform: rotate(45deg); }
+#paste-area { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s, visibility 0.5s; }
+[aria-expanded="true"] + #paste-area { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+#paste-area > div { min-height: 0; overflow: hidden; }
+#scan-form { grid-template-rows: auto 1fr; min-height: 29.5rem; }
+#scan-form .side { grid-column: 2; grid-row: 1 / 3; align-self: start; padding: 2.6rem 1.5rem 0 2rem; }
+#scan-form .frame > * { min-height: 23rem; }
+
+/* A soft field of dots, with a border that turns into moving water while you type */
+.paste-box {
+  position: relative;
+  margin-top: 0.8rem;
+  padding: 1px;
+  background: linear-gradient(110deg, var(--line), #c3beb5, var(--line)) 0 / 300% 100%;
+}
+.paste-box:focus-within { background-image: linear-gradient(110deg, #4fb3bf, #177ee5, #8f86ea, #b893dd, #4fb3bf); animation: flow 4s linear infinite; }
+@keyframes flow { to { background-position: -300% 0; } }
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 9rem;
+  max-height: 20rem;
+  padding: 0.8rem 0.8rem 3.2rem;
+  border: 0;
+  outline: none;
+  resize: none;
+  field-sizing: content;
+  background: radial-gradient(circle, #dcd8d0 1px, transparent 1.3px) 0 0 / 13px 13px var(--page);
+  color: inherit;
+  font: 0.88rem/1.5 Label, Consolas, monospace;
+}
+textarea::placeholder { color: var(--muted); }
+.paste-box button { position: absolute; right: 0.6rem; bottom: 0.6rem; padding: 0.35rem 0.7rem; border: 0; background: var(--ink); color: var(--page); font: 0.85rem Label, Consolas, monospace; transition: background 0.2s; }
+.paste-box button:hover { background: var(--blue-text); }
+.paste-box button span { display: inline-block; transition: transform 0.2s; }
+.paste-box button:hover span { transform: translateX(3px); }
+
+#status { min-height: 1.5rem; margin: 1rem; font-family: Label, Consolas, monospace; font-size: 0.95rem; }
+#status.error { color: var(--red-text); }
+
+/* The result */
+#result { outline: none; scroll-margin-top: 2rem; }
+.chart { position: relative; display: grid; align-content: center; gap: 1.1rem; padding: 1.5rem; }
+.chart-row { display: grid; grid-template-columns: 1fr 9rem; align-items: center; gap: 1rem; }
+.dots-row { display: flex; justify-content: space-between; }
+.dot { width: 9px; height: 9px; background: currentColor; opacity: 0.18; }
+.dot.on { opacity: 1; }
+.chart-row .dots-row { background: none; }
+.score { margin: 0; color: var(--muted); font: 1rem Label, Consolas, monospace; }
+#score { color: var(--level); font: 500 4rem/1 Heading, system-ui, sans-serif; letter-spacing: -0.04em; }
+#verdict { color: var(--level); }
+#result[data-level="low"] { --level: var(--green-text); }
+#result[data-level="medium"] { --level: var(--amber-text); }
+#result[data-level="high"] { --level: var(--red-text); }
+
+dl { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1rem; margin: 1rem 0 0; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+dd, #findings li { overflow-wrap: anywhere; }
+.notice { margin: 1.5rem 1rem 0; padding: 1rem; background: var(--amber-tint); }
+#findings-title { margin: 2.5rem 1rem 0.75rem; }
+#findings { margin: 0 1rem; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+#findings li { display: grid; grid-template-columns: 8rem minmax(0, 1fr) 3rem; align-items: baseline; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
+#findings .tag { padding: 0.1rem 0.4rem; font-size: 0.8rem; }
+.points { font: 0.9rem Label, Consolas, monospace; text-align: right; }
+
+/* The "how it works" picture */
+.flow { position: relative; display: grid; align-content: center; justify-items: center; padding: 1.25rem; }
+.flow-checks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; width: 100%; padding: 2.5rem 0; }
+.flow-checks .tag { padding-inline: 0.2rem; font-size: 0.8rem; }
+.flow svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.flow path { fill: none; stroke: #7fb4e6; stroke-width: 2; stroke-dasharray: 5 4; }
+
+/* Movement. motion.js adds "seen" when something scrolls into view, and --i sets its turn. */
+@keyframes rise { from { transform: translateY(110%); opacity: 0; } }
+@keyframes appear { from { opacity: 0; } }
+.word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; }
+.word > span { display: inline-block; }
+.reveal:not(.seen) { visibility: hidden; }
+.seen .word > span { animation: rise 0.7s calc(var(--i) * 70ms) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.seen .intro, .seen .side { animation: appear 0.8s 0.4s backwards; }
+.seen .frame, #result .frame { animation: appear 0.7s backwards; }
+.seen .flow .tag { animation: appear 0.5s backwards; }
+.seen .flow > .tag:first-of-type { animation-delay: 0.4s; }
+.seen .flow-checks .tag:nth-child(1) { animation-delay: 0.7s; }
+.seen .flow-checks .tag:nth-child(2) { animation-delay: 0.85s; }
+.seen .flow-checks .tag:nth-child(3) { animation-delay: 1s; }
+.seen .flow-checks .tag:nth-child(4) { animation-delay: 1.15s; }
+.seen .flow > .tag:last-of-type { animation-delay: 1.5s; }
+.seen .flow svg { animation: appear 1s 0.6s backwards; }
+.chart .dot { animation: appear-dot 0.3s calc(0.4s + var(--row) * 180ms + var(--i) * 30ms) backwards; }
+@keyframes appear-dot { from { opacity: 0; } }
+.chart .tag { animation: appear 0.4s calc(0.7s + var(--row) * 180ms) backwards; }
+#findings li { animation: appear 0.4s calc(0.6s + min(var(--i), 10) * 90ms) backwards; }
+
+@media (max-width: 50rem) {
+  .layout { display: block; }
+  header { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; padding: 1.25rem 0; }
+  nav { display: flex; gap: 1.25rem; margin: 0; }
+  main { padding: 2rem 0; border-width: 1px 0 0; }
+  main > section::before, main > form::before { display: none; }
+  #check { padding: 0 0 2rem; }
+  .row { grid-template-columns: 1fr; border: 0; }
+  .side, #scan-form .side { grid-area: auto; padding: 1.25rem 0; }
+  #scan-form { min-height: 0; }
+  .frame > *, #scan-form .frame > * { min-height: 15rem; }
+  .chart-row { grid-template-columns: 1fr 7.5rem; }
+  .chart-row .tag { padding-inline: 0.2rem; font-size: 0.8rem; }
+  .dot { width: 7px; height: 7px; }
+  .flow-checks .tag { font-size: 0.68rem; }
+  #findings, #findings-title, .notice, footer { margin-inline: 0; }
+  #findings li { grid-template-columns: minmax(0, 1fr) auto; }
+  #findings .tag { justify-self: start; }
+  #findings .message { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

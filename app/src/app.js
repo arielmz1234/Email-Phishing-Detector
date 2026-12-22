@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import helmet from "helmet";
+import { looksLikeText } from "./looksLikeText.js";
 import { runScan, TooComplexError } from "./runScan.js";
+
+const PUBLIC_FOLDER = fileURLToPath(new URL("../public", import.meta.url));
 
 export function createApp(log) {
   const app = express();
@@ -35,9 +39,14 @@ export function createApp(log) {
     next();
   });
 
+  app.use(express.static(PUBLIC_FOLDER));
+
   app.post("/scan", express.text({ type: () => true, limit: "10mb" }), async (req, res) => {
     if (!req.body?.trim()) {
       return res.status(400).json({ error: "The email is empty" });
+    }
+    if (!looksLikeText(req.body)) {
+      return res.status(415).json({ error: "This file isn't supported. Please use an .eml or .txt file." });
     }
 
     const result = await runScan(req.body);
