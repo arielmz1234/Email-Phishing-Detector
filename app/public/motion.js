@@ -14,13 +14,19 @@ export function setUpMotion() {
   addEventListener("resize", markCurrentPart);
   markCurrentPart();
 
-  // On a very tall window nothing scrolls, so a click has to move the light by itself.
-  for (const link of document.querySelectorAll("nav a")) {
+  // A click on the menu always lights its own part, until the visitor moves the page again.
+  for (const name of ["wheel", "touchmove", "keydown", "pointerdown"]) {
+    addEventListener(name, () => (clickedPart = null), { passive: true });
+  }
+  for (const link of document.querySelectorAll("header a")) {
     link.addEventListener("click", () => {
-      if (scrollRoom() < 5) lightUp(document.querySelector(link.hash));
+      clickedPart = document.querySelector(link.hash);
+      lightUp(clickedPart);
     });
   }
 }
+
+let clickedPart = null;
 
 const scrollRoom = () => document.documentElement.scrollHeight - innerHeight;
 const visibleParts = () =>
@@ -29,6 +35,7 @@ const visibleParts = () =>
 // Imagine a line that moves from the top of the window to the bottom while you scroll.
 // The last part that starts above the line is the current one, so every part gets its turn.
 function markCurrentPart() {
+  if (clickedPart) return;
   const progress = Math.min(1, scrollY / Math.max(1, scrollRoom() - 2));
   const line = innerHeight * progress;
   const parts = visibleParts();
@@ -40,9 +47,11 @@ function lightUp(current) {
   if (current.classList.contains("active")) return;
   for (const part of visibleParts()) part.classList.toggle("active", part === current);
 
-  for (const link of document.querySelectorAll("nav a")) {
-    const isCurrent = (link.hash === "#how") === (current.id === "how");
-    if (isCurrent) link.setAttribute("aria-current", "true");
+  // The upload box and the result have no menu item of their own, so they count as the first one.
+  const links = [...document.querySelectorAll("nav a")];
+  const currentLink = links.find((link) => link.hash === `#${current.id}`) ?? links[0];
+  for (const link of links) {
+    if (link === currentLink) link.setAttribute("aria-current", "true");
     else link.removeAttribute("aria-current");
   }
 

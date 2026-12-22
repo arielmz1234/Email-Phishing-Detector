@@ -20,5 +20,8 @@
   "program_file": 40,
   "macro_file": 25,
   "web_page_file": 25,
-  "archive_file": 5
+  "archive_file": 5,
+
+  "past_bad_sender": 35,
+  "past_bad_site": 30
 }

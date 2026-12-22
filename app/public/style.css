@@ -67,8 +67,9 @@ main > .active::before { background: var(--blue); animation: pop 0.25s ease-out,
 footer { margin: 4rem 1rem 0; color: var(--muted); font: 0.8rem Label, Consolas, monospace; }
 .intro { max-width: 34rem; margin-top: 0.9rem; font-size: 1.15rem; }
 .row { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); border-top: 1px solid var(--line); }
-#how { margin-top: 3rem; }
-#result:not([hidden]) + #how { margin-top: 5rem; }
+#history { margin-top: 3rem; padding: 0.6rem 1rem 0; border-top: 1px solid var(--line); scroll-margin-top: 2rem; }
+#how { margin-top: 5rem; }
+#result:not([hidden]) + #history { margin-top: 5rem; }
 .side { align-self: center; padding: 1.5rem 1.5rem 1.5rem 2rem; }
 
 .frame { padding: 16px; background: #7fb9d6 url(frame.svg) center / cover; }
@@ -162,7 +163,7 @@ textarea::placeholder { color: var(--muted); }
 .chart { position: relative; display: grid; align-content: center; gap: 1.1rem; padding: 1.5rem; }
 .chart-row { display: grid; grid-template-columns: 1fr 9rem; align-items: center; gap: 1rem; }
 .dots-row { display: flex; justify-content: space-between; }
-.dot { width: 9px; height: 9px; background: currentColor; opacity: 0.18; }
+.dot { width: min(9px, 8%); height: 9px; background: currentColor; opacity: 0.18; }
 .dot.on { opacity: 1; }
 .chart-row .dots-row { background: none; }
 .score { margin: 0; color: var(--muted); font: 1rem Label, Consolas, monospace; }
@@ -183,10 +184,27 @@ dd, #findings li { overflow-wrap: anywhere; }
 #findings .tag { padding: 0.1rem 0.4rem; font-size: 0.8rem; }
 .points { font: 0.9rem Label, Consolas, monospace; text-align: right; }
 
+/* The history */
+#history-note { color: var(--muted); }
+#history-rows { margin: 1.25rem 0 1rem; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+#history-rows:empty { display: none; }
+#history-rows button { display: grid; grid-template-columns: 8rem minmax(0, 1fr) auto; align-items: center; gap: 1rem; width: 100%; padding: 0.6rem 0.5rem; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; transition: background 0.2s; }
+#history-rows button:hover { background: #e8e5df; }
+#history-rows .tag { min-width: 5.5rem; padding: 0.15rem 0.4rem; font-size: 0.8rem; }
+.about { display: grid; }
+.about > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* The "how it works" picture */
 .flow { position: relative; display: grid; align-content: center; justify-items: center; padding: 1.25rem; }
-.flow-checks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; width: 100%; padding: 2.5rem 0; }
-.flow-checks .tag { padding-inline: 0.2rem; font-size: 0.8rem; }
+.flow-checks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; width: 100%; padding: 2.5rem 0; }
+.flow-checks .tag { padding-inline: 0; font-size: 0.75rem; }
+.flow .tag { position: relative; z-index: 1; }
+/* In a narrow box, the five checks stand one under the other. */
+#how .frame { container-type: inline-size; }
+@container (max-width: 29rem) {
+  .flow-checks { grid-template-columns: 11rem; justify-content: center; gap: 0.9rem; padding: 1.6rem 0; }
+  .flow-checks .tag { font-size: 0.85rem; }
+}
 .flow svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .flow path { fill: none; stroke: #7fb4e6; stroke-width: 2; stroke-dasharray: 5 4; }
 
@@ -205,7 +223,8 @@ dd, #findings li { overflow-wrap: anywhere; }
 .seen .flow-checks .tag:nth-child(2) { animation-delay: 0.85s; }
 .seen .flow-checks .tag:nth-child(3) { animation-delay: 1s; }
 .seen .flow-checks .tag:nth-child(4) { animation-delay: 1.15s; }
-.seen .flow > .tag:last-of-type { animation-delay: 1.5s; }
+.seen .flow-checks .tag:nth-child(5) { animation-delay: 1.3s; }
+.seen .flow > .tag:last-of-type { animation-delay: 1.6s; }
 .seen .flow svg { animation: appear 1s 0.6s backwards; }
 .chart .dot { animation: appear-dot 0.3s calc(0.4s + var(--row) * 180ms + var(--i) * 30ms) backwards; }
 @keyframes appear-dot { from { opacity: 0; } }
@@ -226,7 +245,9 @@ dd, #findings li { overflow-wrap: anywhere; }
   .chart-row { grid-template-columns: 1fr 7.5rem; }
   .chart-row .tag { padding-inline: 0.2rem; font-size: 0.8rem; }
   .dot { width: 7px; height: 7px; }
-  .flow-checks .tag { font-size: 0.68rem; }
+  #history { padding-inline: 0; }
+  #history-rows button { grid-template-columns: minmax(0, 1fr) auto; }
+  #history-rows time { grid-column: 1 / -1; }
   #findings, #findings-title, .notice, footer { margin-inline: 0; }
   #findings li { grid-template-columns: minmax(0, 1fr) auto; }
   #findings .tag { justify-self: start; }

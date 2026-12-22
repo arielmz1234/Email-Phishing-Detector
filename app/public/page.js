@@ -1,6 +1,7 @@
 import { setUpDropArt } from "./dropArt.js";
 import { drawFlowLines, followMouse } from "./followMouse.js";
 import { setUpGuide } from "./guide.js";
+import { loadHistory } from "./historyList.js";
 import { setUpMotion } from "./motion.js";
 import { showResult } from "./result.js";
 
@@ -11,6 +12,7 @@ const find = (id) => document.getElementById(id);
 
 setUpGuide();
 setUpMotion();
+loadHistory();
 
 const flow = document.querySelector(".flow");
 followMouse(find("chart"), ".dot, .tag, .small");
@@ -77,8 +79,9 @@ async function scan(email) {
     ]);
     const answer = await response.json();
     if (!response.ok) return showError(answer.error);
-    showStatus("");
+    showStatus(answer.isSaved ? "" : "This check could not be saved to your history.");
     showResult(answer);
+    loadHistory();
   } catch {
     showError("Could not reach the server. Please try again.");
   } finally {

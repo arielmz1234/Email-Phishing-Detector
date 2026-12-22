@@ -1,9 +1,11 @@
 import { createApp } from "./src/app.js";
+import { createHistory } from "./src/history.js";
 import { log } from "./src/log.js";
 
 const port = process.env.PORT ?? 3000;
+const history = createHistory(log);
 
-const server = createApp(log).listen(port, () => {
+const server = createApp(log, history).listen(port, () => {
   log("info", "server started", { port });
 });
 
@@ -13,5 +15,8 @@ server.keepAliveTimeout = 65_000;
 // AWS sends SIGTERM before stopping us: finish the current requests, then exit.
 process.on("SIGTERM", () => {
   log("info", "server stopping");
-  server.close(() => process.exit(0));
+  server.close(async () => {
+    await history.close();
+    process.exit(0);
+  });
 });

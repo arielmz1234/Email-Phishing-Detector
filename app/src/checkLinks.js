@@ -8,10 +8,8 @@ export function checkLinks(links, provenSite = null) {
   const findings = new Map();
 
   for (const { url, label } of links) {
-    const address = URL.parse(url);
-    if (!address || !["http:", "https:"].includes(address.protocol)) continue;
-
-    const host = withoutWww(address.hostname);
+    const host = siteOf(url);
+    if (!host) continue;
     const add = (type, message) => findings.set(type + host, { type, message, url });
 
     if (isIP(host.replace(/[\[\]]/g, ""))) {
@@ -26,7 +24,7 @@ export function checkLinks(links, provenSite = null) {
     if (host.includes("xn--")) {
       add("odd_letters", `Website name uses special letters that can imitate others: ${host}`);
     }
-    if (address.username) {
+    if (URL.parse(url).username) {
       add("at_sign", `Everything before the @ is a disguise, the link really goes to ${host}`);
     }
 
@@ -41,13 +39,20 @@ export function checkLinks(links, provenSite = null) {
   return [...findings.values()];
 }
 
+// The website's name, or null when it isn't a web link (such as "mailto:").
+export function siteOf(url) {
+  const address = URL.parse(url);
+  const isWeb = address && ["http:", "https:"].includes(address.protocol);
+  return isWeb ? withoutWww(address.hostname) : null;
+}
+
 function hostInLabel(label) {
   if (/\s/.test(label) || !LOOKS_LIKE_ADDRESS.test(label)) return null;
   const address = URL.parse(/^https?:/i.test(label) ? label : "http://" + label);
   return address && withoutWww(address.hostname);
 }
 
-function sameSite(a, b) {
+export function sameSite(a, b) {
   return a === b || a.endsWith("." + b) || b.endsWith("." + a);
 }
 

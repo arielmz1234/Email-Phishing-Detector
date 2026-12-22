@@ -3,20 +3,26 @@ const CHECKS = [
   { id: "links", name: "Links", color: "purple" },
   { id: "wording", name: "Wording", color: "indigo" },
   { id: "attachments", name: "Attachments", color: "blue", needsOriginal: true },
+  { id: "history", name: "History", color: "amber" },
 ];
 const DOTS = 10; // each dot is worth 10 points
 
 const find = (id) => document.getElementById(id);
 
 // textContent never runs HTML, so a malicious email can't put code in our page.
-function make(tag, className, text = "") {
+export function make(tag, className, text = "") {
   const element = document.createElement(tag);
   element.className = className;
   element.textContent = text;
   return element;
 }
 
-export function showResult({ sender, subject, score, verdict, findings, isPartial }) {
+export function showResult({ sender, subject, score, verdict, findings, isPartial, isSaved }) {
+  // Checks opened from the history don't have "isSaved", only new ones do.
+  const notChecked = CHECKS.filter(
+    ({ id, needsOriginal }) => (isPartial && needsOriginal) || (id === "history" && isSaved === false)
+  );
+
   find("verdict").textContent = verdict;
   find("score").textContent = score;
   find("sender").textContent = sender || "Unknown";
@@ -25,7 +31,7 @@ export function showResult({ sender, subject, score, verdict, findings, isPartia
   find("findings-title").textContent =
     findings.length === 0 ? "No warning signs found" : `Warning signs found: ${findings.length}`;
 
-  find("chart").replaceChildren(...CHECKS.map((check, row) => chartRow(check, row, findings, isPartial)));
+  find("chart").replaceChildren(...CHECKS.map((check, row) => chartRow(check, row, findings, notChecked.includes(check))));
   find("findings").replaceChildren(...findings.map(findingRow));
   find("findings").hidden = findings.length === 0;
 
@@ -36,7 +42,7 @@ export function showResult({ sender, subject, score, verdict, findings, isPartia
   result.scrollIntoView();
 }
 
-function chartRow({ id, name, color, needsOriginal }, row, findings, isPartial) {
+function chartRow({ id, name, color }, row, findings, isNotChecked) {
   const points = findings
     .filter((finding) => finding.check === id)
     .reduce((sum, finding) => sum + finding.points, 0);
@@ -44,7 +50,7 @@ function chartRow({ id, name, color, needsOriginal }, row, findings, isPartial) 
   const line = make("div", "chart-row");
   line.style.setProperty("--row", row);
 
-  if (isPartial && needsOriginal) {
+  if (isNotChecked) {
     line.append(make("span", "small", "not checked"), make("span", `tag ${color}`, name));
     return line;
   }

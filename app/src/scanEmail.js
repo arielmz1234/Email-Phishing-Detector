@@ -3,21 +3,22 @@ import { checkSender } from "./checkSender.js";
 import { checkLinks } from "./checkLinks.js";
 import { checkWording } from "./checkWording.js";
 import { checkAttachments } from "./checkAttachments.js";
-import POINTS from "./data/points.json" with { type: "json" };
+import { findClues } from "./findClues.js";
+import { addPoints, sumPoints, verdictFor } from "./score.js";
 
 export async function scanEmail(rawEmail) {
   const email = await parseEmail(rawEmail);
   const provenSite =
     email.senderCheck.dmarc === "pass" ? email.senderAddress.split("@").at(-1) : null;
+  const linkFindings = checkLinks(email.links, provenSite);
 
   const findings = addPoints({
     sender: checkSender(email),
-    links: checkLinks(email.links, provenSite),
+    links: linkFindings,
     wording: checkWording(email),
     attachments: checkAttachments(email.attachments),
   });
-  const total = findings.reduce((sum, finding) => sum + finding.points, 0);
-  const score = Math.min(total, 100);
+  const score = Math.min(sumPoints(findings), 100);
 
   return {
     sender: email.senderAddress,
@@ -26,24 +27,6 @@ export async function scanEmail(rawEmail) {
     verdict: verdictFor(score),
     findings: findings.slice(0, 50), // enough to read, and keeps the answer small
     isPartial: email.senderAddress === "",
+    clues: findClues(rawEmail, email, linkFindings, score),
   };
-}
-
-// Joins the four lists into one. Each kind of finding gets its points only once.
-function addPoints(findingsByCheck) {
-  const counted = new Set();
-
-  return Object.entries(findingsByCheck).flatMap(([check, findings]) =>
-    findings.map((finding) => {
-      const points = counted.has(finding.type) ? 0 : POINTS[finding.type];
-      counted.add(finding.type);
-      return { ...finding, check, points };
-    })
-  );
-}
-
-function verdictFor(score) {
-  if (score >= 60) return "Likely phishing";
-  if (score >= 30) return "Suspicious";
-  return "No strong signs of phishing";
 }

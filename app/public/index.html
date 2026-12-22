@@ -15,6 +15,7 @@
         <a class="name" href="#check">phishing check</a>
         <nav aria-label="Main">
           <a href="#check">Check an email</a>
+          <a href="#history">Your history</a>
           <a href="#how">How it works</a>
         </nav>
         <button type="button" class="outline-button" data-open-guide>Get the original email</button>
@@ -95,6 +96,13 @@
           <ul id="findings"></ul>
         </section>
 
+        <section id="history" class="reveal">
+          <h2>Your history</h2>
+          <p id="history-note"></p>
+          <ul id="history-rows"></ul>
+          <button type="button" id="history-more" class="outline-button" hidden></button>
+        </section>
+
         <section id="how" class="row reveal">
           <div class="frame">
             <div class="flow">
@@ -104,15 +112,17 @@
                 <span class="tag purple">Links</span>
                 <span class="tag indigo">Wording</span>
                 <span class="tag blue">Attachments</span>
+                <span class="tag amber">History</span>
               </div>
               <span class="tag green">Risk score</span>
             </div>
           </div>
           <div class="side">
-            <h2>Four checks, one score</h2>
+            <h2>Five checks, one score</h2>
             <p>
               Each check looks for tricks that scammers use. Every warning sign adds points, and
-              you see exactly what was found. Links are never opened, and attachments are never run.
+              you see exactly what was found. The history check remembers senders and links from
+              phishing emails you checked before. Links are never opened, and attachments are never run.
             </p>
           </div>
         </section>

@@ -5,11 +5,27 @@ import { createApp } from "../src/app.js";
 import { runScan, TooComplexError } from "../src/runScan.js";
 
 const logs = [];
+const saved = [];
+let databaseIsDown = false;
+// Stands in for the real database, which has its own tests in history.test.js.
+const history = {
+  async findPast() {
+    if (databaseIsDown) throw new Error("no connection");
+    return { emailsFromSender: 0, badSites: [] };
+  },
+  async save(visitorId, result) {
+    saved.unshift({ visitorId, ...result });
+  },
+  async list(visitorId) {
+    if (databaseIsDown) throw new Error("no connection");
+    return saved.filter((row) => row.visitorId === visitorId);
+  },
+};
 let server;
 let address;
 
 before(async () => {
-  server = createApp((level, message, fields) => logs.push({ level, message, ...fields })).listen(0);
+  server = createApp((level, message, fields) => logs.push({ level, message, ...fields }), history).listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   address = `http://localhost:${server.address().port}`;
 });
@@ -93,7 +109,7 @@ test("an email with too many parts is the file's fault, not a server error", asy
 });
 
 test("the page and its files load", async () => {
-  for (const path of ["/", "/style.css", "/guide.css", "/page.js", "/dropArt.js", "/followMouse.js", "/guide.js", "/motion.js", "/result.js", "/frame.svg", "/fonts/geist-mono.woff2"]) {
+  for (const path of ["/", "/style.css", "/guide.css", "/page.js", "/dropArt.js", "/followMouse.js", "/historyList.js", "/guide.js", "/motion.js", "/result.js", "/frame.svg", "/fonts/geist-mono.woff2"]) {
     assert.equal((await fetch(address + path)).status, 200);
   }
 });
@@ -102,4 +118,44 @@ test("the page shows the same version as package.json", async () => {
   const { version } = JSON.parse(await readFile(new URL("../package.json", import.meta.url)));
   const page = await (await fetch(address)).text();
   assert.ok(page.includes(`v${version} · Made by Ariel M.`));
+});
+
+const getHistory = (cookie) => fetch(`${address}/history`, { headers: cookie ? { cookie } : {} });
+
+test("each browser sees only its own history", async () => {
+  const first = await scan("From: a@example.com\nSubject: first\n\nhello");
+  const second = await scan("From: b@example.com\nSubject: second\n\nhello");
+  const answer = await first.json();
+  assert.equal(answer.isSaved, true);
+  assert.equal(answer.clues, undefined); // these are only for the server
+  assert.match(first.headers.get("set-cookie"), /HttpOnly; SameSite=Strict/);
+
+  const cookie = first.headers.get("set-cookie").split(";")[0];
+  assert.notEqual(cookie, second.headers.get("set-cookie").split(";")[0]);
+
+  await scan("From: a@example.com\nSubject: again\n\nhello", { cookie });
+  const rows = await (await getHistory(cookie)).json();
+  assert.deepEqual(rows.map((row) => row.subject), ["again", "first"]);
+});
+
+test("a visitor without a valid ID gets an empty history", async () => {
+  for (const cookie of [undefined, "visitor=1' OR '1'='1", "visitor=", "other=1"]) {
+    const response = await getHistory(cookie);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), []);
+  }
+});
+
+test("when the database is down, scanning still works and the history says so", async (t) => {
+  databaseIsDown = true;
+  t.after(() => (databaseIsDown = false));
+
+  const response = await scan("From: a@example.com\n\nhello");
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).isSaved, false);
+  assert.ok(logs.some((line) => line.level === "error" && line.message === "history not saved"));
+
+  const cookie = response.headers.get("set-cookie").split(";")[0];
+  assert.equal((await getHistory(cookie)).status, 500);
+  assert.equal((await fetch(`${address}/health`)).status, 200);
 });

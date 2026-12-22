@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import helmet from "helmet";
+import { addHistoryCheck } from "./checkHistory.js";
 import { looksLikeText } from "./looksLikeText.js";
 import { runScan, TooComplexError } from "./runScan.js";
+import { readVisitor, rememberVisitor } from "./visitor.js";
 
 const PUBLIC_FOLDER = fileURLToPath(new URL("../public", import.meta.url));
 
-export function createApp(log) {
+export function createApp(log, history) {
   const app = express();
 
   app.use(
@@ -49,14 +51,33 @@ export function createApp(log) {
       return res.status(415).json({ error: "This file isn't supported. Please use an .eml or .txt file." });
     }
 
-    const result = await runScan(req.body);
+    const { clues, ...scan } = await runScan(req.body);
+    let result = scan;
+
+    // The result matters more than the history, so a database problem doesn't stop the answer.
+    let isSaved = false;
+    try {
+      const visitorId = rememberVisitor(req, res);
+      result = addHistoryCheck(scan, await history.findPast(visitorId, scan.sender, clues));
+      await history.save(visitorId, result, clues);
+      isSaved = true;
+    } catch (error) {
+      log("error", "history not saved", { requestId: req.id, reason: error.message });
+    }
+
     log("info", "email scanned", {
       requestId: req.id,
       score: result.score,
       verdict: result.verdict,
       findings: result.findings.map((finding) => finding.type),
     });
-    res.json(result);
+    res.json({ ...result, isSaved });
+  });
+
+  app.get("/history", async (req, res) => {
+    const visitorId = readVisitor(req);
+    res.set("cache-control", "no-store");
+    res.json(visitorId ? await history.list(visitorId) : []);
   });
 
   app.use((req, res) => {
