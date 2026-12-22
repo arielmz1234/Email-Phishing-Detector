@@ -23,7 +23,7 @@ export async function scanEmail(rawEmail) {
     subject: email.subject,
     score,
     verdict: verdictFor(score),
-    findings,
+    findings: findings.slice(0, 50), // enough to read, and keeps the answer small
     isPartial: email.senderAddress === "",
   };
 }

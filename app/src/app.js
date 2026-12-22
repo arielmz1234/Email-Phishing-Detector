@@ -1,0 +1,77 @@
+import { randomUUID } from "node:crypto";
+import express from "express";
+import helmet from "helmet";
+import { runScan, TooComplexError } from "./runScan.js";
+
+export function createApp(log) {
+  const app = express();
+
+  app.use(
+    helmet({
+      // Without HTTPS, this rule would stop the page from loading its own files.
+      contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
+    })
+  );
+
+  // The load balancer calls this every few seconds, so it stays simple and isn't logged.
+  app.get("/health", (req, res) => {
+    res.send("ok");
+  });
+
+  app.use((req, res, next) => {
+    const start = performance.now();
+    req.id = req.get("x-amzn-trace-id")?.slice(0, 100) ?? randomUUID();
+    res.set("x-request-id", req.id);
+
+    res.on("finish", () => {
+      log("info", "request", {
+        requestId: req.id,
+        method: req.method,
+        path: req.path,
+        status: res.statusCode,
+        durationMs: Math.round(performance.now() - start),
+      });
+    });
+    next();
+  });
+
+  app.post("/scan", express.text({ type: () => true, limit: "10mb" }), async (req, res) => {
+    if (!req.body?.trim()) {
+      return res.status(400).json({ error: "The email is empty" });
+    }
+
+    const result = await runScan(req.body);
+    log("info", "email scanned", {
+      requestId: req.id,
+      score: result.score,
+      verdict: result.verdict,
+      findings: result.findings.map((finding) => finding.type),
+    });
+    res.json(result);
+  });
+
+  app.use((req, res) => {
+    res.status(404).json({ error: "Not found" });
+  });
+
+  // Express sends every error here. The user gets a simple message, the log gets the details.
+  app.use((error, req, res, next) => {
+    let status = error.status ?? 500;
+    let message = "Something went wrong on our side";
+
+    if (status === 413) message = "The file is too big (the limit is 10 MB)";
+    else if (error instanceof TooComplexError) {
+      status = 422;
+      message = "This email is too complex to scan";
+    } else if (status < 500) message = "The request could not be read";
+
+    log(status >= 500 ? "error" : "warn", error.message, {
+      requestId: req.id,
+      status,
+      stack: status >= 500 ? error.stack : undefined,
+    });
+    res.status(status).json({ error: message });
+  });
+
+  return app;
+}
