@@ -9,3 +9,4 @@ node_modules/
 *.tfstate
 *.tfstate.*
 *.tfvars
+tfplan
