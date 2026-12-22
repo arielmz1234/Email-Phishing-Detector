@@ -1,0 +1,25 @@
+# Runs the whole app on one computer: docker compose up --build, then http://localhost:3000
+services:
+  app:
+    build: ./app
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: only-for-my-computer # On AWS, the password comes from Secrets Manager
+      PGDATABASE: postgres
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: only-for-my-computer
+    volumes: ["history:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  history:

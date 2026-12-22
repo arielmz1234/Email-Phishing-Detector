@@ -159,3 +159,17 @@ test("when the database is down, scanning still works and the history says so", 
   assert.equal((await getHistory(cookie)).status, 500);
   assert.equal((await fetch(`${address}/health`)).status, 200);
 });
+
+test("a crowd gets answers or a busy message, and then everything is back to normal", async () => {
+  const email = "From: a@example.com\n\nhello";
+  const answers = await Promise.all(Array.from({ length: 60 }, () => scan(email)));
+  const count = (status) => answers.filter((answer) => answer.status === status).length;
+
+  assert.ok(count(200) >= 40);
+  assert.equal(count(200) + count(503), 60);
+  assert.equal((await scan(email)).status, 200);
+});
+
+test("a compressed request is refused, because a small one can hide a huge email", async () => {
+  assert.equal((await scan("x", { "content-encoding": "gzip" })).status, 415);
+});

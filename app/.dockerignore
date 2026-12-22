@@ -1,0 +1,7 @@
+# Everything here stays out of the image.
+node_modules
+test
+samples
+.env*
+Dockerfile
+.dockerignore

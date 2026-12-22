@@ -2,8 +2,26 @@ import { Worker } from "node:worker_threads";
 
 export class TooComplexError extends Error {}
 
+const SCANS_AT_ONCE = 2; // our small AWS servers have two processors
+let running = 0;
+const waiting = [];
+
+// More scans at once would only slow each other down and fill the memory, so the rest wait.
+export async function runScan(rawEmail, timeLimit) {
+  if (running < SCANS_AT_ONCE) running++;
+  else await new Promise((myTurn) => waiting.push(myTurn));
+
+  try {
+    return await scanInWorker(rawEmail, timeLimit);
+  } finally {
+    const next = waiting.shift();
+    if (next) next(); // hands over this place
+    else running--;
+  }
+}
+
 // Scans in a separate thread, so a difficult email can't freeze the whole server.
-export function runScan(rawEmail, timeLimit = 5000) {
+function scanInWorker(rawEmail, timeLimit = 5000) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./scanWorker.js", import.meta.url), {
       workerData: rawEmail,

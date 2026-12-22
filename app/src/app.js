@@ -9,6 +9,12 @@ import { readVisitor, rememberVisitor } from "./visitor.js";
 
 const PUBLIC_FOLDER = fileURLToPath(new URL("../public", import.meta.url));
 
+const MB = 1024 * 1024;
+const MAX_EMAIL = 10 * MB;
+// What one server holds at the same time, scanning and waiting together.
+const MAX_OPEN_SCANS = 40;
+const MAX_OPEN_BYTES = 80 * MB;
+
 export function createApp(log, history) {
   const app = express();
 
@@ -43,7 +49,25 @@ export function createApp(log, history) {
 
   app.use(express.static(PUBLIC_FOLDER));
 
-  app.post("/scan", express.text({ type: () => true, limit: "10mb" }), async (req, res) => {
+  // Refuses before reading the email, because the emails are what fills the memory.
+  let openScans = 0;
+  let openBytes = 0;
+  function limitScans(req, res, next) {
+    // Without a stated size, count it as the biggest email allowed.
+    const size = Math.min(Number(req.get("content-length") ?? MAX_EMAIL), MAX_EMAIL);
+    if (openScans >= MAX_OPEN_SCANS || openBytes + size > MAX_OPEN_BYTES) {
+      return res.status(503).json({ error: "We're very busy right now. Please try again in a moment." });
+    }
+    openScans++;
+    openBytes += size;
+    res.on("close", () => {
+      openScans--;
+      openBytes -= size;
+    });
+    next();
+  }
+
+  app.post("/scan", limitScans, express.text({ type: () => true, limit: MAX_EMAIL, inflate: false }), async (req, res) => {
     if (!req.body?.trim()) {
       return res.status(400).json({ error: "The email is empty" });
     }
@@ -62,7 +86,7 @@ export function createApp(log, history) {
       await history.save(visitorId, result, clues);
       isSaved = true;
     } catch (error) {
-      log("error", "history not saved", { requestId: req.id, reason: error.message });
+      log("error", "history not saved", { requestId: req.id, reason: error.message || error.code });
     }
 
     log("info", "email scanned", {
