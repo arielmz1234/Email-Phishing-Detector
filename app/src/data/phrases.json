@@ -1,0 +1,53 @@
+{
+  "urgency": {
+    "message": "Pushes you to act fast",
+    "phrases": [
+      "urgent",
+      "immediately",
+      "within 24 hours",
+      "act now",
+      "final notice",
+      "דחוף",
+      "באופן מיידי",
+      "תוך 24 שעות"
+    ]
+  },
+  "threat": {
+    "message": "Threatens you with a problem",
+    "phrases": [
+      "will be suspended",
+      "has been suspended",
+      "account is locked",
+      "has been locked",
+      "unusual activity",
+      "will be closed",
+      "החשבון ננעל",
+      "החשבון ייחסם",
+      "פעילות חריגה"
+    ]
+  },
+  "asks_secrets": {
+    "message": "Asks for private details",
+    "phrases": [
+      "verify your password",
+      "confirm your password",
+      "verify your account",
+      "confirm your identity",
+      "credit card details",
+      "הזן סיסמה",
+      "פרטי אשראי"
+    ]
+  },
+  "money_bait": {
+    "message": "Uses money or prizes as bait",
+    "phrases": [
+      "you have won",
+      "claim your prize",
+      "gift card",
+      "wire transfer",
+      "bitcoin",
+      "זכית בפרס",
+      "כרטיס מתנה"
+    ]
+  }
+}

@@ -22,6 +22,7 @@ export async function parseEmail(rawEmail) {
   return {
     senderName: mail.from?.name ?? "",
     senderAddress: mail.from?.address?.toLowerCase() ?? "",
+    senderCheck: readSenderCheck(mail.headers),
     subject: mail.subject ?? "",
     text,
     links: findLinks(html, text),
@@ -31,6 +32,22 @@ export async function parseEmail(rawEmail) {
       size: file.content.byteLength,
     })),
   };
+}
+
+// The mail provider writes its forgery checks in this header. The first one is the newest.
+function readSenderCheck(headers) {
+  const header = headers.find(({ key }) => key === "authentication-results")?.value ?? "";
+  const parts = header.replace(/\([^()]*\)/g, "").toLowerCase().split(";");
+
+  const resultOf = (check) => {
+    const results = parts
+      .map((part) => part.trim())
+      .filter((part) => part.startsWith(check + "="))
+      .map((part) => part.slice(check.length + 1).split(/\s/)[0]);
+    return results.includes("pass") ? "pass" : (results[0] ?? "missing");
+  };
+
+  return { spf: resultOf("spf"), dkim: resultOf("dkim"), dmarc: resultOf("dmarc") };
 }
 
 function findLinks(html, text) {
