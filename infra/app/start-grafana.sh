@@ -28,3 +28,6 @@ docker run --detach --name grafana --restart unless-stopped \
   --env GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/opt/dashboards/dashboard.json \
   --env GF_ANALYTICS_REPORTING_ENABLED=false \
   grafana/grafana:13.4.1
+
+server="Grafana server"
+${report_memory}

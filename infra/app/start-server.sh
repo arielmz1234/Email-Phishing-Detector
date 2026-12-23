@@ -21,18 +21,6 @@ docker run --detach --name app --restart unless-stopped \
   --env DATABASE_SECRET=${database.secret_arn} \
   ${image}
 
-# AWS can't see a server's memory from outside, so this small AWS program reports it every minute.
-# It comes last, so a problem here can't stop the app.
-dnf install -y amazon-cloudwatch-agent
-cat > /opt/memory.json <<'END'
-{
-  "metrics": {
-    "namespace": "phishing-check",
-    "append_dimensions": { "InstanceId": "$${aws:InstanceId}" },
-    "metrics_collected": {
-      "mem": { "measurement": ["mem_used_percent"], "metrics_collection_interval": 60 }
-    }
-  }
-}
-END
-/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/opt/memory.json
+# This comes last, so a problem here can't stop the app.
+server="Server 1-$(ec2-metadata --availability-zone | tail -c 2)" # the zone's letter, like "Server 1-a"
+${report_memory}

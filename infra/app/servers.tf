@@ -35,10 +35,11 @@ resource "aws_launch_template" "server" {
 
   # Runs once, when a new server starts.
   user_data = base64encode(templatefile("${path.module}/start-server.sh", {
-    image     = "${data.aws_ecr_repository.app.repository_url}@${data.aws_ecr_image.app.image_digest}"
-    registry  = split("/", data.aws_ecr_repository.app.repository_url)[0]
-    log_group = aws_cloudwatch_log_group.app.name
-    database  = local.foundation.database
+    image         = "${data.aws_ecr_repository.app.repository_url}@${data.aws_ecr_image.app.image_digest}"
+    registry      = split("/", data.aws_ecr_repository.app.repository_url)[0]
+    log_group     = aws_cloudwatch_log_group.app.name
+    database      = local.foundation.database
+    report_memory = file("${path.module}/report-memory.sh")
   }))
 
   # The newer, safer way for a server to get its temporary keys. 2 steps: server, then container.

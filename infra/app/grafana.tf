@@ -10,8 +10,9 @@ resource "aws_instance" "grafana" {
 
   # gzip, because the instructions for a new server can't be over 16 KB.
   user_data_base64 = base64gzip(templatefile("${path.module}/start-grafana.sh", {
-    data_source = file("${path.module}/grafana/data-source.yaml")
-    folder      = file("${path.module}/grafana/folder.yaml")
+    data_source   = file("${path.module}/grafana/data-source.yaml")
+    folder        = file("${path.module}/grafana/folder.yaml")
+    report_memory = file("${path.module}/report-memory.sh")
     dashboard = templatefile("${path.module}/grafana/dashboard.json", {
       load_balancer = aws_lb.main.arn_suffix
       target_group  = aws_lb_target_group.app.arn_suffix
@@ -59,13 +60,21 @@ resource "aws_iam_instance_profile" "grafana" {
   role = aws_iam_role.grafana.name
 }
 
-# Only reading. It can't change anything, and it can't see the database password.
+# Reading, plus reporting its own memory. It can't change anything else, and it can't see the
+# database password.
 resource "aws_iam_role_policy" "grafana" {
   name = "read-monitoring"
   role = aws_iam_role.grafana.id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
+      {
+        Sid       = "ReportTheMemory"
+        Effect    = "Allow"
+        Action    = "cloudwatch:PutMetricData"
+        Resource  = "*"
+        Condition = { StringEquals = { "cloudwatch:namespace" = local.name } } # only under our own name
+      },
       {
         Sid    = "ReadNumbersAndAlarms"
         Effect = "Allow"

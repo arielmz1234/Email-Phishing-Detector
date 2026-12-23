@@ -131,15 +131,28 @@
   },
   "panels": [
     {
-      "id": 1,
+      "type": "row",
+      "title": "Overview",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [],
+      "id": 1
+    },
+    {
+      "id": 2,
       "type": "stat",
       "title": "Healthy servers",
       "description": "How many servers answer /health. It should be 2.",
       "gridPos": {
         "x": 0,
-        "y": 0,
-        "w": 6,
-        "h": 4
+        "y": 1,
+        "w": 4,
+        "h": 5
       },
       "datasource": {
         "type": "cloudwatch",
@@ -170,11 +183,11 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
+                "color": "#dc3c3d",
                 "value": null
               },
               {
-                "color": "green",
+                "color": "#0aac23",
                 "value": 2
               }
             ]
@@ -188,66 +201,10 @@
             "lastNotNull"
           ]
         },
-        "colorMode": "background",
-        "graphMode": "none"
-      }
-    },
-    {
-      "id": 2,
-      "type": "stat",
-      "title": "Requests",
-      "description": "All requests that reached the load balancer in the chosen time.",
-      "gridPos": {
-        "x": 6,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/ApplicationELB",
-          "metricName": "RequestCount",
-          "dimensions": {
-            "LoadBalancer": "$load_balancer"
-          },
-          "matchExact": true,
-          "statistic": "Sum",
-          "period": "60",
-          "label": "Requests"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "0",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "sum"
-          ]
-        },
-        "colorMode": "background",
-        "graphMode": "none"
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center"
       }
     },
     {
@@ -256,10 +213,10 @@
       "title": "Failed requests",
       "description": "Errors on our side (5xx) in the chosen time: from our app, or from the load balancer when no server answered.",
       "gridPos": {
-        "x": 12,
-        "y": 0,
+        "x": 4,
+        "y": 1,
         "w": 6,
-        "h": 4
+        "h": 5
       },
       "datasource": {
         "type": "cloudwatch",
@@ -306,11 +263,11 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "#0aac23",
                 "value": null
               },
               {
-                "color": "red",
+                "color": "#dc3c3d",
                 "value": 1
               }
             ]
@@ -324,20 +281,22 @@
             "sum"
           ]
         },
-        "colorMode": "background",
-        "graphMode": "none"
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center"
       }
     },
     {
       "id": 4,
       "type": "stat",
-      "title": "Slowest 5% take",
-      "description": "95% of requests were faster than this (p95), in the last minute with visitors.",
+      "title": "Response time (p95)",
+      "description": "95% of requests were faster than this, in the last minute with visitors. An alarm goes off above 2 seconds.",
       "gridPos": {
-        "x": 18,
-        "y": 0,
-        "w": 6,
-        "h": 4
+        "x": 10,
+        "y": 1,
+        "w": 4,
+        "h": 5
       },
       "datasource": {
         "type": "cloudwatch",
@@ -369,15 +328,15 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "#0aac23",
                 "value": null
               },
               {
-                "color": "orange",
+                "color": "#fbb315",
                 "value": 1
               },
               {
-                "color": "red",
+                "color": "#dc3c3d",
                 "value": 2
               }
             ]
@@ -391,18 +350,241 @@
             "lastNotNull"
           ]
         },
-        "colorMode": "background",
-        "graphMode": "none"
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center"
       }
     },
     {
       "id": 5,
-      "type": "timeseries",
-      "title": "Requests per minute",
-      "description": "Green worked. Yellow is a mistake in the request, like a wrong file. Red is our fault.",
+      "type": "stat",
+      "title": "Requests",
+      "description": "Every file counts as a request, so opening the page once is about 20.",
+      "gridPos": {
+        "x": 14,
+        "y": 1,
+        "w": 4,
+        "h": 5
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "default",
+          "namespace": "AWS/ApplicationELB",
+          "metricName": "RequestCount",
+          "dimensions": {
+            "LoadBalancer": "$load_balancer"
+          },
+          "matchExact": true,
+          "statistic": "Sum",
+          "period": "60",
+          "label": "Requests"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3987e5",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 6,
+      "type": "gauge",
+      "title": "CPU",
+      "description": "Both servers together, right now. An alarm goes off above 80% for 5 minutes.",
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 3,
+        "h": 5
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "default",
+          "namespace": "AWS/EC2",
+          "metricName": "CPUUtilization",
+          "dimensions": {
+            "AutoScalingGroupName": "phishing-check"
+          },
+          "matchExact": true,
+          "statistic": "Average",
+          "period": "60",
+          "label": "Average"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#0aac23",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 60
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 80
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      }
+    },
+    {
+      "id": 7,
+      "type": "gauge",
+      "title": "Memory",
+      "description": "Of the two website servers, the fuller one right now.",
+      "gridPos": {
+        "x": 21,
+        "y": 1,
+        "w": 3,
+        "h": 5
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "region": "default",
+          "namespace": "",
+          "metricName": "",
+          "dimensions": {},
+          "matchExact": true,
+          "statistic": "Average",
+          "id": "",
+          "period": "60",
+          "label": "Memory",
+          "expression": "MAX(SEARCH('{phishing-check,InstanceId,Server} MetricName=\"mem_used_percent\" Server=(\"Server 1-a\" OR \"Server 1-b\")', 'Average', 60))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#0aac23",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 75
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 90
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      }
+    },
+    {
+      "type": "row",
+      "title": "Visitors",
+      "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 6,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [],
+      "id": 8
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Requests per minute",
+      "description": "Green worked. Yellow is a mistake in the request, like a wrong address. Red and orange are our fault.",
+      "gridPos": {
+        "x": 0,
+        "y": 7,
         "w": 12,
         "h": 8
       },
@@ -496,10 +678,12 @@
         "defaults": {
           "custom": {
             "drawStyle": "bars",
-            "fillOpacity": 80,
+            "fillOpacity": 100,
             "stacking": {
               "mode": "normal"
-            }
+            },
+            "lineWidth": 0,
+            "barWidthFactor": 0.7
           },
           "min": 0
         },
@@ -514,7 +698,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "green"
+                  "fixedColor": "#0aac23"
                 }
               }
             ]
@@ -529,7 +713,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "blue"
+                  "fixedColor": "#3987e5"
                 }
               }
             ]
@@ -544,7 +728,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "yellow"
+                  "fixedColor": "#fbb315"
                 }
               }
             ]
@@ -559,7 +743,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "red"
+                  "fixedColor": "#dc3c3d"
                 }
               }
             ]
@@ -574,7 +758,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "dark-red"
+                  "fixedColor": "#f18a59"
                 }
               }
             ]
@@ -587,18 +771,19 @@
           "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "hideZeros": true
         }
       }
     },
     {
-      "id": 6,
+      "id": 10,
       "type": "timeseries",
       "title": "Response time",
-      "description": "How long our app takes to answer.",
+      "description": "How long our app takes to answer. Gaps are minutes with no visitors. A red line shows the alarm's limit when the times get close to 2 seconds.",
       "gridPos": {
         "x": 12,
-        "y": 4,
+        "y": 7,
         "w": 12,
         "h": 8
       },
@@ -646,31 +831,101 @@
         "defaults": {
           "unit": "s",
           "custom": {
-            "fillOpacity": 10,
-            "spanNulls": true
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto",
+            "pointSize": 5,
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            },
+            "insertNulls": 300000
           },
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 2
+              }
+            ]
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slowest 5% (p95)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9a9a98"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "showLegend": true
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
     {
-      "id": 7,
-      "type": "timeseries",
+      "type": "row",
       "title": "Servers",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [],
+      "id": 11
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Healthy and unhealthy servers",
       "description": "Healthy servers get visitors. Unhealthy ones don't, and Auto Scaling replaces them.",
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 16,
         "w": 8,
         "h": 8
       },
@@ -717,10 +972,20 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "fillOpacity": 10,
-            "spanNulls": true
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "lineInterpolation": "stepAfter",
+            "axisSoftMax": 3
           },
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "decimals": 0
         },
         "overrides": [
           {
@@ -733,7 +998,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "green"
+                  "fixedColor": "#0aac23"
                 }
               }
             ]
@@ -748,7 +1013,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "red"
+                  "fixedColor": "#dc3c3d"
                 }
               }
             ]
@@ -758,21 +1023,23 @@
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "showLegend": true
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
     {
-      "id": 8,
+      "id": 13,
       "type": "timeseries",
-      "title": "Server CPU",
-      "description": "An alarm goes off when the average is over 80% for 5 minutes.",
+      "title": "CPU",
+      "description": "The red line is the alarm's limit: over 80% for 5 minutes.",
       "gridPos": {
         "x": 8,
-        "y": 12,
+        "y": 16,
         "w": 8,
         "h": 8
       },
@@ -819,31 +1086,87 @@
           "unit": "percent",
           "max": 100,
           "custom": {
-            "fillOpacity": 10,
-            "spanNulls": true
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
           },
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 80
+              }
+            ]
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Busiest server"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9a9a98"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "showLegend": true
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
     {
-      "id": 9,
+      "id": 14,
       "type": "timeseries",
-      "title": "Server memory",
-      "description": "One line per server. Reported by the CloudWatch agent on each server.",
+      "title": "Memory",
+      "description": "One line per server: its name, its zone's letter, and its ID in EC2. Reported by the CloudWatch agent on each server.",
       "gridPos": {
         "x": 16,
-        "y": 12,
+        "y": 16,
         "w": 8,
         "h": 8
       },
@@ -861,12 +1184,13 @@
           "namespace": "phishing-check",
           "metricName": "mem_used_percent",
           "dimensions": {
-            "InstanceId": "*"
+            "InstanceId": "*",
+            "Server": "*"
           },
           "matchExact": true,
           "statistic": "Average",
           "period": "60",
-          "label": "$${PROP('Dim.InstanceId')}"
+          "label": "$${PROP('Dim.Server')} ($${PROP('Dim.InstanceId')})"
         }
       ],
       "fieldConfig": {
@@ -874,33 +1198,101 @@
           "unit": "percent",
           "max": 100,
           "custom": {
-            "fillOpacity": 10,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "pointSize": 5,
             "spanNulls": true
           },
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Server 1-a/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Server 1-b/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Grafana server/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9a9a98"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "showLegend": true
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
     {
-      "id": 10,
+      "type": "row",
+      "title": "Database",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [],
+      "id": 15
+    },
+    {
+      "id": 16,
       "type": "timeseries",
-      "title": "Database CPU",
+      "title": "CPU",
       "description": "",
       "gridPos": {
         "x": 0,
-        "y": 20,
+        "y": 25,
         "w": 8,
-        "h": 7
+        "h": 6
       },
       "datasource": {
         "type": "cloudwatch",
@@ -929,33 +1321,42 @@
           "unit": "percent",
           "max": 100,
           "custom": {
-            "fillOpacity": 10,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "pointSize": 5,
             "spanNulls": true
           },
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          }
         },
         "overrides": []
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "showLegend": false
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
     {
-      "id": 11,
+      "id": 17,
       "type": "timeseries",
-      "title": "Database connections",
+      "title": "Open connections",
       "description": "Each server keeps up to 5 open connections.",
       "gridPos": {
         "x": 8,
-        "y": 20,
+        "y": 25,
         "w": 8,
-        "h": 7
+        "h": 6
       },
       "datasource": {
         "type": "cloudwatch",
@@ -982,33 +1383,44 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "fillOpacity": 10,
-            "spanNulls": true
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": true,
+            "axisSoftMax": 4
           },
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "decimals": 0
         },
         "overrides": []
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "showLegend": false
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
     {
-      "id": 12,
+      "id": 18,
       "type": "timeseries",
-      "title": "Database free storage",
+      "title": "Free storage",
       "description": "",
       "gridPos": {
         "x": 16,
-        "y": 20,
+        "y": 25,
         "w": 8,
-        "h": 7
+        "h": 6
       },
       "datasource": {
         "type": "cloudwatch",
@@ -1036,31 +1448,53 @@
         "defaults": {
           "unit": "bytes",
           "custom": {
-            "fillOpacity": 10,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "pointSize": 5,
             "spanNulls": true
           },
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          }
         },
         "overrides": []
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "showLegend": false
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
     {
-      "id": 13,
-      "type": "logs",
+      "type": "row",
+      "title": "Logs",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [],
+      "id": 19
+    },
+    {
+      "id": 20,
+      "type": "table",
       "title": "Errors and warnings",
       "description": "Only the app's problems. This is where to look after an alarm.",
       "gridPos": {
         "x": 0,
-        "y": 27,
+        "y": 32,
         "w": 12,
         "h": 10
       },
@@ -1079,24 +1513,98 @@
               "arn": "${log_group_arn}:*"
             }
           ],
-          "expression": "fields @timestamp, @message | filter level in [\"error\", \"warn\"] | sort @timestamp desc | limit 100"
+          "expression": "fields @timestamp, level, message, reason, status, path | filter level in [\"error\", \"warn\"] or status >= 500 | sort @timestamp desc | limit 100"
         }
       ],
       "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "sortOrder": "Descending",
-        "prettifyLogMessage": false
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Time",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No errors. All good.",
+          "custom": {
+            "wrapText": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "@timestamp"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "level"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 65
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 65
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "path"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
       }
     },
     {
-      "id": 14,
+      "id": 21,
       "type": "logs",
-      "title": "All app logs",
+      "title": "All logs from our app",
       "description": "Every line our app writes, from both servers.",
       "gridPos": {
         "x": 12,
-        "y": 27,
+        "y": 32,
         "w": 12,
         "h": 10
       },
