@@ -5,7 +5,7 @@ Everything runs in `eu-north-1` (Stockholm) and is split into two Terraform proj
 | Project | What it creates | Time |
 |---|---|---|
 | `foundation` | Network, database, image storage, cost warnings, the address for alarm emails | About 20 minutes, so it's created in advance |
-| `app` | NAT Gateway, two servers, their permissions, load balancer, CloudFront (HTTPS), alarms | A few minutes, so it's created during the demo |
+| `app` | NAT Gateway, two servers, their permissions, load balancer, CloudFront (HTTPS), alarms, Grafana | A few minutes, so it's created during the demo |
 
 ## Create everything
 
@@ -45,6 +45,23 @@ cd app
 terraform init
 terraform apply
 ```
+
+## Open Grafana
+
+Grafana shows the servers, requests, errors, database and logs on one page. It has no public address, so
+you reach it through a private tunnel. This needs the
+[Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html)
+and an AWS sign-in.
+
+Show the tunnel's command, run from `app`:
+
+```
+terraform output -raw grafana
+```
+
+Run the command it prints, keep that window open, and open http://localhost:3001. Close the tunnel with
+Ctrl+C. The dashboard is `app/grafana/dashboard.json`. Changing it replaces Grafana's server, which takes a
+few minutes and loses nothing, because the numbers and logs are in CloudWatch.
 
 ## Release a new version
 

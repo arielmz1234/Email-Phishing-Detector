@@ -1,0 +1,10 @@
+# Tells Grafana to read from CloudWatch. "default" means: use the server's own IAM role.
+apiVersion: 1
+datasources:
+  - name: CloudWatch
+    uid: cloudwatch
+    type: cloudwatch
+    isDefault: true
+    jsonData:
+      authType: default
+      defaultRegion: eu-north-1

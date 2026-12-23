@@ -1,3 +1,6 @@
 
 # These run on Linux, where Windows line endings break them.
 *.sh text eol=lf
+
+# Part of a server's startup script. Different line endings would make Terraform replace that server.
+infra/app/grafana/* text eol=lf

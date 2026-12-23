@@ -36,6 +36,13 @@ resource "aws_iam_role_policy" "server" {
         Resource = "${aws_cloudwatch_log_group.app.arn}:*"
       },
       {
+        Sid       = "ReportTheMemory"
+        Effect    = "Allow"
+        Action    = "cloudwatch:PutMetricData"
+        Resource  = "*"
+        Condition = { StringEquals = { "cloudwatch:namespace" = local.name } } # only under our own name
+      },
+      {
         Sid      = "DownloadTheImage"
         Effect   = "Allow"
         Action   = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]

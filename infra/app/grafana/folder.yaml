@@ -1,0 +1,7 @@
+# Tells Grafana where to find our dashboard file.
+apiVersion: 1
+providers:
+  - name: phishing-check
+    type: file
+    options:
+      path: /opt/dashboards
