@@ -68,7 +68,7 @@ footer { margin: 4rem 1rem 0; color: var(--muted); font: 0.8rem Label, Consolas,
 .intro { max-width: 34rem; margin-top: 0.9rem; font-size: 1.15rem; }
 .row { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); border-top: 1px solid var(--line); }
 #history { margin-top: 3rem; padding: 0.6rem 1rem 0; border-top: 1px solid var(--line); scroll-margin-top: 2rem; }
-#how { margin-top: 5rem; }
+#gmail, #how { margin-top: 5rem; }
 #result:not([hidden]) + #history { margin-top: 5rem; }
 .side { align-self: center; padding: 1.5rem 1.5rem 1.5rem 2rem; }
 

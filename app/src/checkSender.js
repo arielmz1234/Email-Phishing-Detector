@@ -26,11 +26,13 @@ export function checkSender({ senderName, senderAddress, senderCheck }) {
       findings.push({
         type: "lookalike_sender",
         message: `Sender address ${senderAddress} imitates ${brand}`,
+        details: [senderAddress, brand],
       });
     } else if (name.split(/[^\p{L}\p{N}]+/u).includes(brand)) {
       findings.push({
         type: "false_name",
         message: `Sender is named "${senderName}" but writes from ${domain}`,
+        details: [senderName, domain],
       });
     }
   }
@@ -43,6 +45,7 @@ function checkForgery(senderAddress, { spf, dkim, dmarc }) {
     return [{
       type: "forged_sender",
       message: `The mail provider says ${senderAddress} is probably forged (DMARC failed)`,
+      details: [senderAddress],
     }];
   }
 
@@ -51,6 +54,7 @@ function checkForgery(senderAddress, { spf, dkim, dmarc }) {
     return [{
       type: "unproven_sender",
       message: `The mail provider could not confirm that ${senderAddress} is real`,
+      details: [senderAddress],
     }];
   }
 

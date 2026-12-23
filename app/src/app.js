@@ -47,6 +47,11 @@ export function createApp(log, history) {
     next();
   });
 
+  // Gmail shows the add-on's pictures inside its own page, so other sites may load them.
+  app.use("/gmail-addon", (req, res, next) => {
+    res.set("cross-origin-resource-policy", "cross-origin");
+    next();
+  });
   app.use(express.static(PUBLIC_FOLDER));
 
   // Refuses before reading the email, because the emails are what fills the memory.

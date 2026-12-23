@@ -10,7 +10,8 @@ export function checkWording({ subject, text }) {
   for (const [type, { message, phrases }] of Object.entries(PHRASES)) {
     const found = phrases.filter((phrase) => content.includes(phrase));
     if (found.length > 0) {
-      findings.push({ type, message: `${message}: "${found.join('", "')}"` });
+      const quoted = `"${found.join('", "')}"`;
+      findings.push({ type, message: `${message}: ${quoted}`, details: [quoted] });
     }
   }
 

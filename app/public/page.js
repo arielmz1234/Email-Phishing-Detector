@@ -1,6 +1,7 @@
+import { setUpCopyButtons } from "./copyAddOn.js";
 import { setUpDropArt } from "./dropArt.js";
 import { drawFlowLines, followMouse } from "./followMouse.js";
-import { setUpGuide } from "./guide.js";
+import { setUpGuides } from "./guide.js";
 import { loadHistory } from "./historyList.js";
 import { setUpMotion } from "./motion.js";
 import { showResult } from "./result.js";
@@ -10,7 +11,8 @@ const MAX_SIZE = 10 * 1024 * 1024;
 const SHORTEST_CHECK = 1100; // milliseconds, so the animation is seen and doesn't just flash
 const find = (id) => document.getElementById(id);
 
-setUpGuide();
+setUpGuides();
+setUpCopyButtons();
 setUpMotion();
 loadHistory();
 

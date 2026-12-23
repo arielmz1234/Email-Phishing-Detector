@@ -31,12 +31,12 @@ cd ..
 `app/servers.tf`.
 
 ```
-bash push-image.sh 1.0.1
+bash push-image.sh 1.0.2
 ```
 
 **4. Servers and load balancer.** The last line shows the website's address. New servers need a few
-minutes to start. The address changes each time this project is deleted and created again, so update
-`SERVER_URL` in the Gmail add-on too.
+minutes to start. The address changes each time this project is deleted and created again, so copy
+the Gmail add-on's code from the website again.
 
 ```
 cd app

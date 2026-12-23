@@ -10,7 +10,8 @@ export function checkLinks(links, provenSite = null) {
   for (const { url, label } of links) {
     const host = siteOf(url);
     if (!host) continue;
-    const add = (type, message) => findings.set(type + host, { type, message, url });
+    const add = (type, message, details = [host]) =>
+      findings.set(type + host, { type, message, details, url });
 
     if (isIP(host.replace(/[\[\]]/g, ""))) {
       add("ip_link", `Link goes to a bare IP address (${host}) instead of a website name`);
@@ -32,7 +33,7 @@ export function checkLinks(links, provenSite = null) {
     // A proven sender may show its own site while using a tracking link.
     const isOwnSite = provenSite && shownHost && sameSite(shownHost, provenSite);
     if (shownHost && !sameSite(shownHost, host) && !isOwnSite) {
-      add("link_mismatch", `Link shows ${shownHost} but goes to ${host}`);
+      add("link_mismatch", `Link shows ${shownHost} but goes to ${host}`, [shownHost, host]);
     }
   }
 

@@ -109,9 +109,17 @@ test("an email with too many parts is the file's fault, not a server error", asy
 });
 
 test("the page and its files load", async () => {
-  for (const path of ["/", "/style.css", "/guide.css", "/page.js", "/dropArt.js", "/followMouse.js", "/historyList.js", "/guide.js", "/motion.js", "/result.js", "/frame.svg", "/fonts/geist-mono.woff2"]) {
+  for (const path of ["/", "/style.css", "/guide.css", "/page.js", "/dropArt.js", "/followMouse.js", "/historyList.js", "/guide.js", "/copyAddOn.js", "/gmail-addon/Code.gs", "/gmail-addon/appsscript.json", "/motion.js", "/result.js", "/frame.svg", "/fonts/geist-mono.woff2"]) {
     assert.equal((await fetch(address + path)).status, 200);
   }
+});
+
+test("the add-on's code has the place where the website fills in its address", async () => {
+  const code = await (await fetch(`${address}/gmail-addon/Code.gs`)).text();
+  assert.equal(code.split('SERVER_URL = ""').length, 2);
+
+  const settings = await (await fetch(`${address}/gmail-addon/appsscript.json`)).json();
+  assert.deepEqual(settings.addOns.common.openLinkUrlPrefixes, ["https://website.example/"]);
 });
 
 test("the page shows the same version as package.json", async () => {

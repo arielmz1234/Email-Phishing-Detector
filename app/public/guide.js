@@ -1,16 +1,22 @@
-// The animated walkthrough: guide.css draws each step, this file picks the step and moves the pointer.
-export function setUpGuide() {
-  const guide = document.getElementById("guide");
-  const screen = document.getElementById("screen");
-  const steps = [...document.querySelectorAll("#steps li")];
-  const pointer = document.getElementById("pointer");
-  const playButton = document.getElementById("play");
+// The animated walkthroughs: guide.css draws each step, this file picks the step and moves the pointer.
+export function setUpGuides() {
+  for (const guide of document.querySelectorAll("dialog.guide")) setUpGuide(guide);
+}
+
+function setUpGuide(guide) {
+  const screen = guide.querySelector(".screen");
+  const steps = [...guide.querySelectorAll(".steps li")];
+  const pointer = guide.querySelector(".pointer");
+  const playButton = guide.querySelector(".play");
 
   let step = 1;
 
   function show(newStep) {
     step = newStep;
     screen.dataset.step = step;
+    for (const scene of screen.querySelectorAll(".scene")) {
+      scene.classList.toggle("on", scene.matches(`[data-scene~="${step}"]`));
+    }
     steps.forEach((item, index) => {
       if (index + 1 === step) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
@@ -20,12 +26,15 @@ export function setUpGuide() {
 
   // Finds what should be clicked in this step and puts the pointer on it, at any screen size.
   function movePointer() {
-    const scene = screen.querySelector(`[data-scene~="${step}"]`);
-    const target = scene.querySelector(`[data-target="${step}"]`) ?? scene.querySelector("[data-target]");
+    const target =
+      screen.querySelector(`.scene.on [data-target="${step}"]`) ??
+      screen.querySelector('.scene.on [data-target=""]');
     const area = screen.getBoundingClientRect();
     const spot = target.getBoundingClientRect();
     pointer.style.left = `${spot.left - area.left + spot.width / 2}px`;
     pointer.style.top = `${spot.top - area.top + spot.height / 2}px`;
+    // Two names for the same click, because an animation starts again only when its name changes.
+    pointer.style.animationName = step % 2 ? "click-a" : "click-b";
   }
 
   function setPlaying(isPlaying) {
@@ -39,14 +48,15 @@ export function setUpGuide() {
     if (event.animationName === "fill") show((step % steps.length) + 1);
   });
 
+  // The Copy buttons are inside the steps, so a click on them stops at their step too.
   steps.forEach((item, index) => {
-    item.querySelector("button").addEventListener("click", () => {
+    item.addEventListener("click", () => {
       setPlaying(false);
       show(index + 1);
     });
   });
 
-  for (const button of document.querySelectorAll("[data-open-guide]")) {
+  for (const button of document.querySelectorAll(`[data-open-guide="${guide.id}"]`)) {
     button.addEventListener("click", () => {
       guide.showModal();
       setPlaying(true);
@@ -55,5 +65,5 @@ export function setUpGuide() {
   }
 
   playButton.addEventListener("click", () => setPlaying(guide.classList.contains("is-paused")));
-  document.getElementById("close-guide").addEventListener("click", () => guide.close());
+  guide.querySelector(".close-guide").addEventListener("click", () => guide.close());
 }

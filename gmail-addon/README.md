@@ -1,14 +1,17 @@
 # Gmail add-on
 
-Checks the open email with one click, using the same server as the website.
+Checks the open email with one click, using the same server as the website. It speaks Hebrew or
+English, following Gmail's language.
 
-1. Open https://script.google.com and create a new project.
-2. In **Project Settings**, turn on **Show "appsscript.json" manifest file in editor**.
-3. Copy `Code.gs` and `appsscript.json` into the project.
-4. In **Project Settings** > **Script Properties**, add `SERVER_URL` with the website's `https://` address.
-5. Choose **Deploy** > **Test deployments** > **Install**, then refresh Gmail and open an email.
+**To install it,** open the website, choose **Gmail add-on**, and follow the walkthrough. Its Copy
+buttons fill in the website's address. After the servers are deleted and created again, the address
+changes, so copy both files again.
 
-Use only made-up emails. The address has to start with `https://`, but the last step, from CloudFront to the
-load balancer, isn't encrypted. That needs a domain name of our own.
+Use only made-up emails. The email is encrypted on its way to CloudFront, but not from there to the
+load balancer. That needs a domain name of our own.
 
-Tests: `node --test gmail-addon/Code.test.js`
+| What | Where |
+|---|---|
+| The add-on's code and settings | `app/public/gmail-addon/`, so the website can offer them |
+| Its tests | `app/test/gmailAddon.test.cjs` |
+| Its pictures | `python gmail-addon/draw-pictures.py` draws them again (needs Chrome and Pillow) |

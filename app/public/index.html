@@ -16,9 +16,10 @@
         <nav aria-label="Main">
           <a href="#check">Check an email</a>
           <a href="#history">Your history</a>
+          <a href="#gmail">Gmail add-on</a>
           <a href="#how">How it works</a>
         </nav>
-        <button type="button" class="outline-button" data-open-guide>Get the original email</button>
+        <button type="button" class="outline-button" data-open-guide="guide">Get the original email</button>
       </header>
 
       <main>
@@ -44,7 +45,7 @@
               It shows who really sent the message. Copied text doesn't, so we can check only
               half of it.
             </p>
-            <button type="button" class="watch" data-open-guide>
+            <button type="button" class="watch" data-open-guide="guide">
               <span class="watch-icon" aria-hidden="true"></span>
               <span>Show me how</span>
               <span class="small">9 seconds</span>
@@ -85,7 +86,7 @@
               This has only the message text, so the result is partial. Recommended: check the
               original email.
             </p>
-            <button type="button" class="watch" data-open-guide>
+            <button type="button" class="watch" data-open-guide="guide">
               <span class="watch-icon" aria-hidden="true"></span>
               <span>Show me how</span>
               <span class="small">9 seconds</span>
@@ -101,6 +102,33 @@
           <p id="history-note"></p>
           <ul id="history-rows"></ul>
           <button type="button" id="history-more" class="outline-button" hidden></button>
+        </section>
+
+        <section id="gmail" class="row reveal">
+          <div class="frame">
+            <div class="panel-picture" aria-hidden="true">
+              <div class="panel">
+                <div class="panel-top">Phishing Check</div>
+                <img src="gmail-addon/images/score-80.png" alt="" width="320" height="150" />
+                <p><b>Likely phishing</b><br />Don't click its links, open its files or reply.</p>
+                <div class="panel-sign"><img src="gmail-addon/images/links.png" alt="" /><span><small>Links +35</small>Link goes to a bare IP address</span></div>
+                <div class="panel-sign"><img src="gmail-addon/images/wording.png" alt="" /><span><small>Wording +20</small>Asks for private details</span></div>
+                <div class="panel-button">Check again</div>
+              </div>
+            </div>
+          </div>
+          <div class="side">
+            <h2>Check emails inside Gmail</h2>
+            <p>
+              Our add-on checks the open email with one click, with nothing to download. You install
+              it yourself on a computer, in about five minutes.
+            </p>
+            <button type="button" class="watch" data-open-guide="addon-guide">
+              <span class="watch-icon" aria-hidden="true"></span>
+              <span>Show me how to install it</span>
+              <span class="small">15 seconds</span>
+            </button>
+          </div>
         </section>
 
         <section id="how" class="row reveal">
@@ -127,16 +155,16 @@
           </div>
         </section>
 
-        <footer>v1.0.1 · Made by Ariel M.</footer>
+        <footer>v1.0.2 · Made by Ariel M.</footer>
       </main>
     </div>
 
-    <dialog id="guide" aria-labelledby="guide-title">
+    <dialog id="guide" class="guide" aria-labelledby="guide-title">
       <h2 id="guide-title">How to get the original email</h2>
       <p>In Gmail, on a computer:</p>
 
       <div class="frame">
-        <div class="screen" id="screen" data-step="1" aria-hidden="true">
+        <div class="screen" data-step="1" aria-hidden="true">
           <div class="mail-top"><b>Mail</b><span class="search">Search mail</span></div>
           <div class="mail-menu">
             <span class="compose">Compose</span>
@@ -177,13 +205,13 @@
             <span>Drop it here</span>
           </div>
 
-          <svg class="pointer" id="pointer" viewBox="0 0 16 22" width="16" height="22">
+          <svg class="pointer" viewBox="0 0 16 22" width="16" height="22">
             <path d="M1 1v16l4-4 3 7 3-1.3-3-6.7h6z" fill="#fff" stroke="#181814" stroke-width="1.3" />
           </svg>
         </div>
       </div>
 
-      <ol id="steps">
+      <ol class="steps">
         <li>
           <button type="button">
             <span class="number">1</span><span>Open the email</span><span class="progress"></span>
@@ -207,8 +235,129 @@
       </ol>
 
       <div class="guide-buttons">
-        <button type="button" id="play" aria-label="Pause"></button>
-        <button type="button" id="close-guide" class="outline-button" autofocus>Got it</button>
+        <button type="button" class="play" aria-label="Pause"></button>
+        <button type="button" class="close-guide outline-button" autofocus>Got it</button>
+      </div>
+    </dialog>
+
+    <svg hidden>
+      <symbol id="shield" viewBox="0 0 24 24">
+        <path d="M12 1 3 5v6c0 5.5 3.8 10.700 9 12 5.200-1.300 9-6.500 9-12V5z" fill="currentColor" />
+        <circle cx="11.500" cy="11" r="3.300" fill="none" stroke="#fff" stroke-width="1.800" />
+        <path d="m14 13.500 3 3" stroke="#fff" stroke-width="1.800" />
+      </symbol>
+    </svg>
+
+    <dialog id="addon-guide" class="guide" aria-labelledby="addon-guide-title">
+      <h2 id="addon-guide-title">How to install the Gmail add-on</h2>
+      <p>On a computer, start at <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>:</p>
+
+      <div class="frame">
+        <div class="screen script-screen" data-step="1" aria-hidden="true">
+          <div class="scene script-home" data-scene="1">
+            <div class="script-top"><b>Apps Script</b></div>
+            <div class="script-menu">
+              <span class="new-project" data-target>+ New project</span>
+              <span class="current">My projects</span><span>Starred projects</span><span>All projects</span>
+            </div>
+            <div class="script-list"><b>My projects</b><div class="mail-line"></div><div class="mail-line short"></div></div>
+          </div>
+
+          <div class="scene" data-scene="2 3 4 5 6">
+            <div class="script-top"><b>Apps Script</b><span>Phishing Check</span><span class="deploy">Deploy ▾</span></div>
+            <div class="script-rail"><span>ⓘ</span><span class="rail-code">&lt; &gt;</span><span class="rail-settings">⚙</span></div>
+          </div>
+
+          <div class="scene script-page" data-scene="2">
+            <b class="script-title">Project Settings</b>
+            <span class="tick done">Enable Chrome V8 runtime</span>
+            <span class="tick done">Log uncaught exceptions to Cloud logs</span>
+            <span class="tick now" data-target>Show "appsscript.json" manifest file in editor</span>
+          </div>
+
+          <div class="scene script-page editor" data-scene="3 4 5 6">
+            <div class="files"><b>Files</b><span class="file-json">appsscript.json</span><span class="file-code">Code.gs</span></div>
+            <div class="code">
+              <div class="code-tools">Save&ensp; Run&ensp; Debug</div>
+              <div class="pasted for-code" data-target="3"><i style="width: 42%"></i><i style="width: 64%"></i><i style="width: 30%"></i><i style="width: 78%"></i><i style="width: 55%"></i><i style="width: 70%"></i><i style="width: 36%"></i><i style="width: 60%"></i></div>
+              <div class="pasted for-json" data-target="4"><i style="width: 12%"></i><i style="width: 50%"></i><i style="width: 44%"></i><i style="width: 58%"></i><i style="width: 38%"></i><i style="width: 62%"></i><i style="width: 48%"></i><i style="width: 12%"></i></div>
+            </div>
+          </div>
+
+          <div class="scene deploy-menu" data-scene="5">
+            <span>New deployment</span><span>Manage deployments</span><span data-target>Test deployments</span>
+          </div>
+
+          <div class="scene deploy-window" data-scene="6">
+            <b>Test deployments</b>
+            <span>Application: Gmail</span>
+            <span class="blue-button" data-target>Install</span>
+          </div>
+
+          <div class="scene gmail-view" data-scene="7">
+            <div class="mail-top"><b>Mail</b><span class="search">Search mail</span></div>
+            <div class="mail-panel">
+              <div class="mail-tools">←</div>
+              <div class="mail-title">Urgent: confirm your account</div>
+              <div class="mail-line"></div><div class="mail-line"></div><div class="mail-line short"></div>
+            </div>
+            <div class="mini-panel"><b>Phishing Check</b><img src="gmail-addon/images/score-80.png" alt="" /><strong>Likely phishing</strong><div class="mail-line"></div><div class="mail-line short"></div></div>
+            <div class="mail-side"><i></i><i></i><svg data-target><use href="#shield" /></svg></div>
+          </div>
+
+          <svg class="pointer" viewBox="0 0 16 22" width="16" height="22">
+            <path d="M1 1v16l4-4 3 7 3-1.3-3-6.7h6z" fill="#fff" stroke="#181814" stroke-width="1.3" />
+          </svg>
+        </div>
+      </div>
+
+      <ol class="steps">
+        <li>
+          <button type="button">
+            <span class="number">1</span><span>Click <b>New project</b></span><span class="progress"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button">
+            <span class="number">2</span><span>In <b>Project Settings</b> (the gear), tick <b>Show "appsscript.json"</b></span><span class="progress"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button">
+            <span class="number">3</span><span>In the <b>Editor</b>, replace all of <b>Code.gs</b></span><span class="progress"></span>
+          </button>
+          <button type="button" class="copy" data-copy="Code.gs" aria-label="Copy Code.gs">Copy</button>
+        </li>
+        <li>
+          <button type="button">
+            <span class="number">4</span><span>Do the same with <b>appsscript.json</b>, then save</span><span class="progress"></span>
+          </button>
+          <button type="button" class="copy" data-copy="appsscript.json" aria-label="Copy appsscript.json">Copy</button>
+        </li>
+        <li>
+          <button type="button">
+            <span class="number">5</span><span>Click <b>Deploy</b>, then <b>Test deployments</b></span><span class="progress"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button">
+            <span class="number">6</span><span>Click <b>Install</b></span><span class="progress"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button">
+            <span class="number">7</span><span>Refresh Gmail, open an email and click the shield</span><span class="progress"></span>
+          </button>
+        </li>
+      </ol>
+      <p class="guide-note">
+        The first time, Google asks for permission and warns that it hasn't verified the app. That's
+        because the copy is your own. It reads only the open email, and sends it here when you click.
+      </p>
+
+      <div class="guide-buttons">
+        <button type="button" class="play" aria-label="Pause"></button>
+        <button type="button" class="close-guide outline-button" autofocus>Got it</button>
       </div>
     </dialog>
   </body>

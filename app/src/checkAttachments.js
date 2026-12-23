@@ -12,7 +12,7 @@ export function checkAttachments(attachments) {
   for (const { filename } of attachments) {
     const parts = filename.toLowerCase().trim().split(".");
     const ending = parts.at(-1);
-    const add = (type, message) => findings.push({ type, message: `${message}: ${filename}` });
+    const add = (type, message) => findings.push({ type, message: `${message}: ${filename}`, details: [filename] });
 
     if (PROGRAMS.includes(ending)) {
       const disguised = DOCUMENTS.includes(parts.at(-2));

@@ -17,6 +17,7 @@ function checkHistory({ emailsFromSender, badSites }) {
   const findings = badSites.slice(0, 10).map((site) => ({
     type: "past_bad_site",
     message: `${site} was also in an earlier email you checked that was likely phishing`,
+    details: [site],
   }));
 
   if (emailsFromSender > 0) {
@@ -24,6 +25,7 @@ function checkHistory({ emailsFromSender, badSites }) {
     findings.push({
       type: "past_bad_sender",
       message: `${emails} you checked from this sender looked like phishing`,
+      details: [emailsFromSender],
     });
   }
 
