@@ -18,6 +18,9 @@ resource "aws_instance" "grafana" {
       target_group  = aws_lb_target_group.app.arn_suffix
       log_group     = aws_cloudwatch_log_group.app.name
       log_group_arn = aws_cloudwatch_log_group.app.arn
+      events        = aws_cloudwatch_log_group.happened.name
+      # Built by hand, so Terraform knows it before the log exists and sees that Grafana must be replaced.
+      events_arn = replace(aws_cloudwatch_log_group.app.arn, aws_cloudwatch_log_group.app.name, aws_cloudwatch_log_group.happened.name)
     })
   }))
   user_data_replace_on_change = true # a changed dashboard means a new server
@@ -90,7 +93,7 @@ resource "aws_iam_role_policy" "grafana" {
         Sid      = "SearchOurLogs"
         Effect   = "Allow"
         Action   = "logs:StartQuery"
-        Resource = "${aws_cloudwatch_log_group.app.arn}:*"
+        Resource = ["${aws_cloudwatch_log_group.app.arn}:*", "${aws_cloudwatch_log_group.happened.arn}:*"]
       },
       {
         Sid      = "GetTheSearchResults"

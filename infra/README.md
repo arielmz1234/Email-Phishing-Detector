@@ -5,7 +5,7 @@ Everything runs in `eu-north-1` (Stockholm) and is split into two Terraform proj
 | Project | What it creates | Time |
 |---|---|---|
 | `foundation` | Network, database, image storage, cost warnings, the address for alarm emails | About 20 minutes, so it's created in advance |
-| `app` | NAT Gateway, two servers (up to four when busy), their permissions, load balancer, CloudFront (HTTPS), alarms, Grafana | A few minutes, so it's created during the demo |
+| `app` | NAT Gateway, two servers (up to four when busy), their permissions, load balancer, CloudFront (HTTPS), alarms, event log, Grafana | A few minutes, so it's created during the demo |
 
 ## Create everything
 
@@ -48,7 +48,7 @@ terraform apply
 
 ## Open Grafana
 
-Grafana shows the servers, requests, errors, database and logs on one page. It has no public address, so
+Grafana shows the servers, requests, errors, database, logs and what AWS did by itself on one page. It has no public address, so
 you reach it through a private tunnel. This needs the
 [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html)
 and an AWS sign-in.
