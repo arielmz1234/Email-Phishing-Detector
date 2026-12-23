@@ -31,7 +31,7 @@ cd ..
 `app/servers.tf`.
 
 ```
-bash push-image.sh 1.0.4
+bash push-image.sh 1.0.5
 ```
 
 **4. Servers and load balancer.** The last line shows the website's address. New servers need a few

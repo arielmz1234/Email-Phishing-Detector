@@ -155,6 +155,20 @@ dialog[open] { animation: appear 0.3s; }
 .panel-buttons span { padding: 0.3rem 0; border: 1px solid #747775; border-radius: 99px; color: var(--blue-text); }
 .panel-buttons span:first-child { border-color: var(--blue-text); background: var(--blue-text); color: white; }
 
+/* The example depends on the width of its own box, because the box is narrow in a medium window too */
+#gmail .frame { container-type: inline-size; }
+@container (max-width: 29rem) {
+  .example-gmail { grid-template-columns: minmax(0, 1fr) 11.5rem; }
+  .example-gmail .mail-side, .example-email .face, .example-email .to, .example-email .mail-buttons { display: none; }
+  .example-email .mail-title { padding-inline: 0.6rem; font-size: 0.85rem; }
+  .example-email .mail-from { padding-inline: 0.6rem; }
+  .example-email p { margin-inline: 0.6rem; }
+}
+/* No room for both side by side: the email goes above the panel */
+@container (max-width: 21rem) {
+  .example-gmail { grid-template: auto auto auto / minmax(0, 1fr); row-gap: 0.6rem; }
+}
+
 @media (max-width: 40rem) {
   dialog { padding: 1rem; }
   .progress { width: 60px; margin-right: 0.2rem; }
@@ -163,10 +177,5 @@ dialog[open] { animation: appear 0.3s; }
   .gmail-view .mail-panel { right: 3.2rem; }
   .editor { grid-template-columns: 6.5rem minmax(0, 1fr); }
   .deploy-window { inset-inline: 8%; }
-  .example-gmail { grid-template-columns: minmax(0, 1fr) 11.5rem; }
-  .example-gmail .mail-side, .example-email .face, .example-email .to, .example-email .mail-buttons { display: none; }
-  .example-email .mail-title { padding-inline: 0.6rem; font-size: 0.85rem; }
-  .example-email .mail-from { padding-inline: 0.6rem; }
-  .example-email p { margin-inline: 0.6rem; }
   .mail-row { grid-template-columns: 4.5rem minmax(0, 1fr) auto; }
 }
