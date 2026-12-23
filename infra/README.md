@@ -72,10 +72,10 @@ It stops by itself when the slowest 5% take over 2 seconds or more than 5% fail.
 In PowerShell, from the project's main folder, with the site's address:
 
 ```
-docker run --rm -v "${PWD}/load-test:/project/load-test:ro" -v "${PWD}/app/samples:/project/app/samples:ro" -e SITE=https://YOUR-ADDRESS.cloudfront.net grafana/k6:2.4.0 run /project/load-test/scans.js
+docker run -it --rm -v "${PWD}/load-test:/project/load-test:ro" -v "${PWD}/app/samples:/project/app/samples:ro" -e SITE=https://YOUR-ADDRESS.cloudfront.net grafana/k6:2.4.0 run /project/load-test/scans.js
 ```
 
-Watch it in Grafana. An alarm email about app errors is expected if the servers reach their limit.
+To choose other speeds, add `-e STEPS=14,16,18,20` before `grafana/k6`. Watch it in Grafana. An alarm email about app errors is expected if the servers reach their limit.
 
 ## Release a new version
 

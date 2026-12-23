@@ -1,6 +1,7 @@
 // Sends more and more made-up emails to our own site, and stops by itself when it gets too slow.
 import http from "k6/http";
-import { check } from "k6";
+import exec from "k6/execution";
+import { Rate, Trend } from "k6/metrics";
 
 const SITE = __ENV.SITE;
 if (!SITE) throw new Error("Set SITE to the address of our own site");
@@ -9,6 +10,11 @@ if (!SITE) throw new Error("Set SITE to the address of our own site");
 const STEPS = (__ENV.STEPS || "5,10,15,20,25,30,40").split(",").map(Number);
 const SECONDS = Number(__ENV.SECONDS || 60);
 
+const WARM_UP = SECONDS / 3; // the first part of each step isn't judged, only what the site can hold for longer
+
+const time = new Trend("scan_time", true); // only emails that got a score: refusing one is fast
+const failed = new Rate("scan_failed");
+
 const smallEmail = open("../app/samples/phishing.eml");
 const bigEmail = open("../app/samples/normal.eml") + "\nThis is a long, harmless line of text.".repeat(2700); // about 100 KB
 
@@ -16,7 +22,6 @@ export const options = { scenarios: {}, thresholds: {}, summaryTrendStats: ["med
 
 STEPS.forEach((rate, i) => {
   const name = `at_${rate}`;
-  const scored = `http_req_duration{scenario:${name},expected_response:true}`; // refused emails are answered fast, so they don't count here
   options.scenarios[name] = {
     executor: "constant-arrival-rate", // new visitors keep coming, even when the site is slow
     rate,
@@ -26,26 +31,29 @@ STEPS.forEach((rate, i) => {
     gracefulStop: "10s",
   };
   // Stop the whole test when a step is too slow, or when too many scans fail.
-  const stop = { abortOnFail: true, delayAbortEval: "20s" };
-  options.thresholds[scored] = [{ threshold: "p(95)<2000", ...stop }];
-  options.thresholds[`http_req_failed{scenario:${name}}`] = [{ threshold: "rate<0.05", ...stop }];
+  options.thresholds[`scan_time{scenario:${name}}`] = [{ threshold: "p(95)<2000", abortOnFail: true }];
+  options.thresholds[`scan_failed{scenario:${name}}`] = [{ threshold: "rate<0.05", abortOnFail: true }];
 });
 
 export default function () {
   // Real emails have different sizes: 1 in 10 is big.
   const email = Math.random() < 0.1 ? bigEmail : smallEmail;
   const answer = http.post(`${SITE}/scan`, email, { headers: { "content-type": "text/plain" } });
-  check(answer, { "got a score": (a) => a.status === 200 && a.json("score") !== undefined });
+
+  if (Date.now() - exec.scenario.startTime < WARM_UP * 1000) return;
+  const worked = answer.status === 200 && answer.json("score") !== undefined;
+  failed.add(!worked);
+  if (worked) time.add(answer.timings.duration);
 }
 
 export function handleSummary(data) {
   const lines = ["", "scans/second   half faster than   95% faster than   failed"];
   for (const rate of STEPS) {
-    const time = data.metrics[`http_req_duration{scenario:at_${rate},expected_response:true}`]?.values;
-    const failed = data.metrics[`http_req_failed{scenario:at_${rate}}`]?.values;
-    if (!time?.max) continue; // the test stopped before this step
+    const took = data.metrics[`scan_time{scenario:at_${rate}}`]?.values;
+    const errors = data.metrics[`scan_failed{scenario:at_${rate}}`]?.values;
+    if (!errors?.passes && !errors?.fails) continue; // the test stopped before this step
     lines.push(
-      `${String(rate).padEnd(15)}${ms(time.med).padEnd(19)}${ms(time["p(95)"]).padEnd(18)}${(failed.rate * 100).toFixed(1)}%`
+      `${String(rate).padEnd(15)}${ms(took.med).padEnd(19)}${ms(took["p(95)"]).padEnd(18)}${(errors.rate * 100).toFixed(1)}%`
     );
   }
   const sent = data.metrics.http_reqs.values.count;
@@ -54,4 +62,4 @@ export function handleSummary(data) {
   return { stdout: lines.join("\n") };
 }
 
-const ms = (time) => `${Math.round(time)} ms`;
+const ms = (milliseconds) => `${Math.round(milliseconds)} ms`;
