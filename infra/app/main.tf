@@ -42,5 +42,5 @@ locals {
 }
 
 output "website" {
-  value = "http://${aws_lb.main.dns_name}"
+  value = "https://${aws_cloudfront_distribution.main.domain_name}"
 }

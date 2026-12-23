@@ -1,4 +1,4 @@
-# Internet -> load balancer -> servers -> database. Each one accepts only the one before it.
+# Internet -> CloudFront -> load balancer -> servers -> database. Each one accepts only the one before it.
 
 resource "aws_security_group" "load_balancer" {
   name        = "${local.name}-load-balancer"
@@ -14,9 +14,9 @@ resource "aws_security_group" "servers" {
   tags        = { Name = "${local.name}-servers" }
 }
 
-resource "aws_vpc_security_group_ingress_rule" "internet_to_load_balancer" {
+resource "aws_vpc_security_group_ingress_rule" "cloudfront_to_load_balancer" {
   security_group_id = aws_security_group.load_balancer.id
-  cidr_ipv4         = "0.0.0.0/0"
+  prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront.id
   ip_protocol       = "tcp"
   from_port         = 80
   to_port           = 80

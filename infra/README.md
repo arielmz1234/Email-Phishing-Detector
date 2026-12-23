@@ -5,7 +5,7 @@ Everything runs in `eu-north-1` (Stockholm) and is split into two Terraform proj
 | Project | What it creates | Time |
 |---|---|---|
 | `foundation` | Network, database, image storage, cost warnings | About 20 minutes, so it's created in advance |
-| `app` | NAT Gateway, load balancer, two servers, their permissions | A few minutes, so it's created during the demo |
+| `app` | NAT Gateway, two servers, their permissions, load balancer, CloudFront (HTTPS) | A few minutes, so it's created during the demo |
 
 ## Create everything
 
@@ -35,7 +35,8 @@ bash push-image.sh 1.0.1
 ```
 
 **4. Servers and load balancer.** The last line shows the website's address. New servers need a few
-minutes to start.
+minutes to start. The address changes each time this project is deleted and created again, so update
+`SERVER_URL` in the Gmail add-on too.
 
 ```
 cd app
