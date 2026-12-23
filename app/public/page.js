@@ -31,6 +31,15 @@ find("paste-toggle").addEventListener("click", ({ currentTarget: button }) => {
   button.setAttribute("aria-expanded", button.getAttribute("aria-expanded") === "false");
 });
 
+// Escape closes the text box and keeps what was typed. An open walkthrough closes first.
+addEventListener("keydown", (event) => {
+  const toggle = find("paste-toggle");
+  if (event.key !== "Escape" || toggle.getAttribute("aria-expanded") === "false") return;
+  if (document.querySelector("dialog[open]")) return;
+  if (find("paste-area").contains(document.activeElement)) toggle.focus();
+  toggle.setAttribute("aria-expanded", "false");
+});
+
 find("scan-form").addEventListener("submit", (event) => {
   event.preventDefault();
   dropArt.startFromMiddle();

@@ -105,9 +105,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .watch:hover { border-color: var(--blue); }
 .watch:hover::before { clip-path: inset(0); }
 .watch:hover .watch-icon { background: var(--blue); color: white; }
-.outline-button { padding: 0.35rem 0.65rem; border: 1px solid var(--ink); background: none; font-family: Heading, system-ui, sans-serif; font-size: 0.95rem; transition: background 0.2s, color 0.2s, border-color 0.2s; }
-.outline-button:hover { background: var(--ink); color: var(--page); }
-header .outline-button:hover { border-color: var(--blue); background: none; color: var(--blue); }
+.outline-button { padding: 0.35rem 0.65rem; border: 1px solid var(--ink); background: none; font-family: Heading, system-ui, sans-serif; font-size: 0.95rem; transition: color 0.2s, border-color 0.2s; }
+.outline-button:hover { border-color: var(--blue); color: var(--blue); }
 .drop-box:has(:focus-visible), a:focus-visible, button:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 3px;

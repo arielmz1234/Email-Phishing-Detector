@@ -106,14 +106,29 @@
 
         <section id="gmail" class="row reveal">
           <div class="frame">
-            <div class="panel-picture" aria-hidden="true">
-              <div class="panel">
-                <div class="panel-top">Phishing Check</div>
-                <img src="gmail-addon/images/score-80.png" alt="" width="320" height="150" />
-                <p><b>Likely phishing</b><br />Don't click its links, open its files or reply.</p>
-                <div class="panel-sign"><img src="gmail-addon/images/links.png" alt="" /><span><small>Links +35</small>Link goes to a bare IP address</span></div>
-                <div class="panel-sign"><img src="gmail-addon/images/wording.png" alt="" /><span><small>Wording +20</small>Asks for private details</span></div>
-                <div class="panel-button">Check again</div>
+            <div class="example">
+              <p><span class="tag amber">Example</span> A made-up email, checked in Gmail</p>
+              <div class="example-gmail" aria-hidden="true">
+                <div class="mail-top"><b>Mail</b><span class="search">Search mail</span></div>
+                <div class="example-email">
+                  <div class="mail-tools">←</div>
+                  <div class="mail-title">Urgent: confirm your account</div>
+                  <div class="mail-from"><span class="face"></span><b>Your bank</b><span class="to">to me</span></div>
+                  <p>Verify your password within 24 hours, or your account will be closed.</p>
+                  <p class="example-link">http://192.0.2.7/login</p>
+                  <div class="mail-buttons"><span>↩ Reply</span><span>↪ Forward</span></div>
+                </div>
+                <div class="panel">
+                  <div class="panel-top">Phishing Check</div>
+                  <img src="gmail-addon/images/score-80.png" alt="" width="320" height="150" />
+                  <p><b>Likely phishing</b><br />Don't click its links, open its files or reply.</p>
+                  <div class="panel-sign"><img src="gmail-addon/images/links.png" alt="" /><span><small>Links +35</small>Link goes to a bare IP address</span></div>
+                  <div class="panel-sign"><img src="gmail-addon/images/wording.png" alt="" /><span><small>Wording +20</small>Asks for private details</span></div>
+                  <div class="panel-sign"><img src="gmail-addon/images/wording.png" alt="" /><span><small>Wording +15</small>Threatens you with a problem</span></div>
+                  <div class="panel-sign"><img src="gmail-addon/images/wording.png" alt="" /><span><small>Wording +10</small>Pushes you to act fast</span></div>
+                  <div class="panel-buttons"><span>Check again</span><span>Our website</span></div>
+                </div>
+                <div class="mail-side"><i></i><i></i><svg><use href="#shield" /></svg></div>
               </div>
             </div>
           </div>
@@ -155,7 +170,7 @@
           </div>
         </section>
 
-        <footer>v1.0.3 · Made by Ariel M.</footer>
+        <footer>v1.0.4 · Made by Ariel M.</footer>
       </main>
     </div>
 
@@ -235,7 +250,7 @@
       </ol>
 
       <div class="guide-buttons">
-        <button type="button" class="play" aria-label="Pause"></button>
+        <button type="button" class="play outline-button">Pause</button>
         <button type="button" class="close-guide outline-button" autofocus>Got it</button>
       </div>
     </dialog>
@@ -356,7 +371,7 @@
       </p>
 
       <div class="guide-buttons">
-        <button type="button" class="play" aria-label="Pause"></button>
+        <button type="button" class="play outline-button">Pause</button>
         <button type="button" class="close-guide outline-button" autofocus>Got it</button>
       </div>
     </dialog>

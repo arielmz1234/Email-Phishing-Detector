@@ -39,7 +39,7 @@ function setUpGuide(guide) {
 
   function setPlaying(isPlaying) {
     guide.classList.toggle("is-paused", !isPlaying);
-    playButton.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
+    playButton.textContent = isPlaying ? "Pause" : "Play";
   }
 
   // guide.css fills the squares of the current step. When they're full, go to the next step.
