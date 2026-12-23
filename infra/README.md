@@ -4,8 +4,8 @@ Everything runs in `eu-north-1` (Stockholm) and is split into two Terraform proj
 
 | Project | What it creates | Time |
 |---|---|---|
-| `foundation` | Network, database, image storage, cost warnings | About 20 minutes, so it's created in advance |
-| `app` | NAT Gateway, two servers, their permissions, load balancer, CloudFront (HTTPS) | A few minutes, so it's created during the demo |
+| `foundation` | Network, database, image storage, cost warnings, the address for alarm emails | About 20 minutes, so it's created in advance |
+| `app` | NAT Gateway, two servers, their permissions, load balancer, CloudFront (HTTPS), alarms | A few minutes, so it's created during the demo |
 
 ## Create everything
 
@@ -26,6 +26,8 @@ terraform init
 terraform apply
 cd ..
 ```
+
+AWS sends an email to confirm the address for the alarms. Click the link in it, or no alarm emails arrive.
 
 **3. Upload the app's image.** The version can't be used twice. It has to match `image_version` in
 `app/servers.tf`.

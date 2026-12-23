@@ -51,6 +51,9 @@ resource "aws_launch_template" "server" {
   # With "standard" it gets only about 10%, and installing Docker took over 3 minutes.
   credit_specification { cpu_credits = "unlimited" }
 
+  # Measure the CPU every minute. The free default is every 5 minutes, too slow for an alarm.
+  monitoring { enabled = true }
+
   tag_specifications {
     resource_type = "instance"
     tags          = { Name = local.name, Project = local.name }

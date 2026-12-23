@@ -27,3 +27,7 @@ output "database" {
 output "image_repository" {
   value = aws_ecr_repository.app.repository_url
 }
+
+output "alerts_topic_arn" {
+  value = aws_sns_topic.alerts.arn
+}
