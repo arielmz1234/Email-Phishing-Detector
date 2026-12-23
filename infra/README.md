@@ -63,6 +63,20 @@ Run the command it prints, keep that window open, and open http://localhost:3001
 Ctrl+C. The dashboard is `app/grafana/dashboard.json`. Changing it replaces Grafana's server, which takes a
 few minutes and loses nothing, because the numbers and logs are in CloudWatch.
 
+## Load test
+
+`load-test/scans.js` sends made-up emails to the site, faster every minute, from 5 to 40 scans per second.
+It stops by itself when the slowest 5% take over 2 seconds or more than 5% fail. It runs with
+[k6](https://grafana.com/docs/k6/latest/) in Docker. Only run it against your own site.
+
+In PowerShell, from the project's main folder, with the site's address:
+
+```
+docker run --rm -v "${PWD}/load-test:/project/load-test:ro" -v "${PWD}/app/samples:/project/app/samples:ro" -e SITE=https://YOUR-ADDRESS.cloudfront.net grafana/k6:2.4.0 run /project/load-test/scans.js
+```
+
+Watch it in Grafana. An alarm email about app errors is expected if the servers reach their limit.
+
 ## Release a new version
 
 Choose a new version, upload it (step 3), change `image_version` in `app/servers.tf`, and run
