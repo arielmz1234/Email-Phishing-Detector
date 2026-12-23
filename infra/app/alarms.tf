@@ -46,7 +46,7 @@ locals {
       minutes    = 3
     }
     high-cpu = {
-      about      = "The servers' average CPU is over 80%."
+      about      = "The servers' average CPU is over 80%, even after Auto Scaling had time to add servers."
       namespace  = "AWS/EC2"
       metric     = "CPUUtilization"
       dimensions = { AutoScalingGroupName = aws_autoscaling_group.servers.name }

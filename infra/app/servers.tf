@@ -61,12 +61,11 @@ resource "aws_launch_template" "server" {
   }
 }
 
-# Keeps two servers running, one in each zone, and replaces one that fails.
+# Keeps two to four servers running, spread over both zones, and replaces one that fails.
 resource "aws_autoscaling_group" "servers" {
   name                = local.name
-  min_size            = 2
-  desired_capacity    = 2
-  max_size            = 3 # room for a new server during an update
+  min_size            = 2 # where it starts, and what's left when it's quiet
+  max_size            = 4 # the most we're willing to pay for
   vpc_zone_identifier = values(local.foundation.server_subnet_ids)
   target_group_arns   = [aws_lb_target_group.app.arn]
 
@@ -91,4 +90,18 @@ resource "aws_autoscaling_group" "servers" {
 
   # A new server needs the way out and its permissions from the first second.
   depends_on = [aws_route.out, aws_iam_role_policy.server]
+}
+
+# Adds servers when they're busy, and removes them when it's quiet. AWS creates and watches the two
+# alarms this needs. A busy group grows after about 3 minutes, and shrinks only after 15 quiet ones.
+resource "aws_autoscaling_policy" "busy" {
+  name                      = "keep-cpu-near-50"
+  autoscaling_group_name    = aws_autoscaling_group.servers.name
+  policy_type               = "TargetTrackingScaling"
+  estimated_instance_warmup = 180 # a new server is busy installing, so its CPU doesn't count yet
+
+  target_tracking_configuration {
+    target_value = 50 # percent, the average of all the servers
+    predefined_metric_specification { predefined_metric_type = "ASGAverageCPUUtilization" }
+  }
 }

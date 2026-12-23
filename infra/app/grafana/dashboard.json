@@ -147,7 +147,7 @@
       "id": 2,
       "type": "stat",
       "title": "Healthy servers",
-      "description": "How many servers answer /health. It should be 2.",
+      "description": "How many servers answer /health. Two when it's quiet, up to four when it's busy.",
       "gridPos": {
         "x": 0,
         "y": 1,
@@ -424,7 +424,7 @@
       "id": 6,
       "type": "gauge",
       "title": "CPU",
-      "description": "Both servers together, right now. An alarm goes off above 80% for 5 minutes.",
+      "description": "All website servers together, right now. Above 50% for 3 minutes, AWS adds a server. Above 80% for 5 minutes, an alarm goes off.",
       "gridPos": {
         "x": 18,
         "y": 1,
@@ -496,7 +496,7 @@
       "id": 7,
       "type": "gauge",
       "title": "Memory",
-      "description": "Of the two website servers, the fuller one right now.",
+      "description": "Of the website servers, the fullest one right now.",
       "gridPos": {
         "x": 21,
         "y": 1,
@@ -978,7 +978,7 @@
             "pointSize": 5,
             "spanNulls": true,
             "lineInterpolation": "stepAfter",
-            "axisSoftMax": 3
+            "axisSoftMax": 4
           },
           "min": 0,
           "color": {
