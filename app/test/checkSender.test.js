@@ -18,7 +18,12 @@ const cases = [
   ["PayPal", "someone@example.com", ["false_name"]],
   ["", "a@paypal support.example", ["lookalike_sender"]],
 
+  ["", "a@winner.onmicrosoft.com", ["shared_sender"]],
+  ["Microsoft", "a@winner.onmicrosoft.com", ["shared_sender", "false_name"]],
+  ["", "a@winner.firebaseapp.com", ["shared_sender"]],
+
   ["PayPal", "service@paypal.com", []],
+  ["Google", "no-reply@google.co.il", []],
   ["PayPal", "service@mail.paypal.com", []],
   ["Google", "no-reply@accounts.google.com", []],
   ["Bank Leumi", "info@leumi.co.il", []],

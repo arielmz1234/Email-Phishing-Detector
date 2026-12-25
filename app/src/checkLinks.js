@@ -1,7 +1,14 @@
 import { isIP } from "node:net";
+import { parse } from "tldts";
+import { imitatedBrand } from "./checkSender.js";
+import SHORT_LINKS from "./data/shortLinks.json" with { type: "json" }; // from Apache SpamAssassin
 
-const RARE_ENDINGS = ["zip", "mov", "top", "xyz", "tk", "click", "icu", "gq", "cam", "buzz"];
-const SHORTENERS = ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "ow.ly"];
+// At least 4 times more common in a list of 393,000 phishing sites than in the top million websites.
+// "zip" and "mov" are here because they look like files.
+const RARE_ENDINGS = [
+  "gq", "tk", "cf", "ga", "ml", "icu", "sbs", "top", "cyou", "cfd", "click", "buzz", "vip", "xyz", "cam", "zip", "mov",
+];
+const SHARED = { allowPrivateDomains: true }; // one.web.app and two.web.app have different owners
 const LOOKS_LIKE_ADDRESS = /^(https?:\/\/|www\.)|\.(com|org|net|gov|edu|io|il)(\/|$)/i;
 
 export function checkLinks(links, provenSite = null) {
@@ -19,8 +26,17 @@ export function checkLinks(links, provenSite = null) {
     if (RARE_ENDINGS.includes(host.split(".").at(-1))) {
       add("rare_ending", `Website ending is often used in scams: ${host}`);
     }
-    if (SHORTENERS.includes(host)) {
+    if (SHORT_LINKS.includes(host)) {
       add("short_link", `Shortened link hides where it really goes: ${host}`);
+    }
+    // tldts knows thousands of services that give anyone a free page, like name.web.app.
+    const { isPrivate, publicSuffix } = parse(host, SHARED);
+    if (isPrivate && !/\.gov(\.|$)/.test(publicSuffix)) {
+      add("free_hosting", `Link goes to a service where anyone can open a page: ${host}`);
+    }
+    const brand = provenSite && sameSite(host, provenSite) ? null : imitatedBrand(host);
+    if (brand) {
+      add("lookalike_link", `Website name imitates ${brand}: ${host}`, [host, brand]);
     }
     if (host.includes("xn--")) {
       add("odd_letters", `Website name uses special letters that can imitate others: ${host}`);
@@ -44,7 +60,8 @@ export function checkLinks(links, provenSite = null) {
 export function siteOf(url) {
   const address = URL.parse(url);
   const isWeb = address && ["http:", "https:"].includes(address.protocol);
-  return isWeb ? withoutWww(address.hostname) : null;
+  // Real names are at most 253 characters, so a longer one can't lead anywhere.
+  return isWeb && address.hostname.length <= 253 ? withoutWww(address.hostname) : null;
 }
 
 function hostInLabel(label) {
@@ -53,8 +70,10 @@ function hostInLabel(label) {
   return address && withoutWww(address.hostname);
 }
 
+// The same site, or two parts of it, like shop.example.co.il and mail.example.co.il.
 export function sameSite(a, b) {
-  return a === b || a.endsWith("." + b) || b.endsWith("." + a);
+  const owner = parse(a, SHARED).domain;
+  return a === b || a.endsWith("." + b) || b.endsWith("." + a) || (owner && owner === parse(b, SHARED).domain);
 }
 
 function withoutWww(host) {

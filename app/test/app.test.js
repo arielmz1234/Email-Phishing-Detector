@@ -21,11 +21,12 @@ const history = {
     return saved.filter((row) => row.visitorId === visitorId);
   },
 };
+const knownSites = { find: (hosts) => hosts.filter((host) => host === "known.example") };
 let server;
 let address;
 
 before(async () => {
-  server = createApp((level, message, fields) => logs.push({ level, message, ...fields }), history).listen(0);
+  server = createApp((level, message, fields) => logs.push({ level, message, ...fields }), history, knownSites).listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   address = `http://localhost:${server.address().port}`;
 });
@@ -44,6 +45,13 @@ test("/scan returns the verdict", async () => {
   const response = await scan(await readFile(new URL("../samples/phishing.eml", import.meta.url)));
   assert.equal(response.status, 200);
   assert.equal((await response.json()).verdict, "Likely phishing");
+});
+
+test("/scan reports a link to a known phishing site", async () => {
+  const result = await (await scan("From: a@example.com\n\nhttps://known.example/ and https://fine.example/")).json();
+  assert.equal(result.verdict, "Suspicious");
+  assert.deepEqual(result.findings.map((f) => [f.type, f.details]), [["known_phishing_site", ["known.example"]]]);
+  assert.equal(result.clues, undefined);
 });
 
 test("the log has the result but nothing from the email itself", async () => {

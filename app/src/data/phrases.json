@@ -1,53 +1,78 @@
 {
   "urgency": {
     "message": "Pushes you to act fast",
-    "phrases": [
-      "urgent",
-      "immediately",
-      "within 24 hours",
-      "act now",
-      "final notice",
-      "דחוף",
-      "באופן מיידי",
-      "תוך 24 שעות"
+    "patterns": [
+      "urgent|urgently",
+      "act|respond|reply ... now|immediately|today",
+      "immediate|urgent ... action|attention|response",
+      "action required",
+      "final|last ... notice|warning|reminder|chance",
+      "within 12|24|48|72 hours",
+      "expires|ends ... today|soon|tonight|hours",
+      "דחוף|בדחיפות",
+      "באופן|תגובה|פעולה מיידי|מיידית",
+      "תוך|בתוך 12|24|48|72 שעות",
+      "התראה|הודעה|תזכורת אחרונה",
+      "sofort|dringend",
+      "letzte ... chance|erinnerung|mahnung|warnung",
+      "urgent|immédiatement",
+      "urgente|imediatamente|inmediatamente",
+      "dernier|dernière|última|último ... rappel|avis|chance|aviso"
     ]
   },
   "threat": {
     "message": "Threatens you with a problem",
-    "phrases": [
-      "will be suspended",
-      "has been suspended",
-      "account is locked",
-      "has been locked",
-      "unusual activity",
-      "will be closed",
-      "החשבון ננעל",
-      "החשבון ייחסם",
-      "פעילות חריגה"
+    "patterns": [
+      "account|accounts|access|mailbox|wallet|card|profile|service|cloud|id ... suspended|locked|blocked|limited|restricted|closed|terminated|deactivated|disabled|deleted",
+      "suspend|suspending|block|blocked|limit|limited|terminate|deactivate|delete ... account|access|mailbox|card",
+      "password|storage|subscription|mailbox ... expire|expires|expired|full",
+      "unusual|suspicious|unauthorized|unrecognized ... activity|login|sign-in|transaction|access",
+      "legal action",
+      "package|parcel|shipment|delivery ... held|failed|suspended|pending",
+      "החשבון|חשבונך|חשבונכם|הכרטיס|כרטיסך|הגישה ... ננעל|ייחסם|נחסם|יינעל|הושעה|יושעה|הוגבל|ייסגר|נחסמה|תיחסם",
+      "פעילות ... חריגה|חשודה",
+      "החבילה|המשלוח|חבילה|משלוח ... ממתינה|ממתין|מעוכבת|מעוכב|נעצרה|עוכב|עוכבה",
+      "konto|zugang|karte ... gesperrt|eingeschränkt|blockiert|deaktiviert",
+      "compte|accès|carte ... suspendu|bloqué|limité|désactivé|bloquée|suspendue",
+      "conta|acesso|cartão|pedido|mercadoria|encomenda|cuenta|tarjeta ... bloqueado|bloqueada|suspenso|suspensa|retido|retida|suspendida|limitada"
     ]
   },
   "asks_secrets": {
     "message": "Asks for private details",
-    "phrases": [
-      "verify your password",
-      "confirm your password",
-      "verify your account",
-      "confirm your identity",
-      "credit card details",
-      "הזן סיסמה",
-      "פרטי אשראי"
+    "patterns": [
+      "verify|confirm|validate|authenticate|update|provide|enter|submit ... account|accounts|password|identity|payment|billing|wallet|card|login|bank|personal|security|pin|kyc",
+      "reset|change|keep ... password|passwords",
+      "reactivate|unlock|restore|recover ... account|access|wallet|mailbox",
+      "secure ... account|wallet",
+      "seed|recovery phrase",
+      "credit card details|number|information",
+      "social security number",
+      "הזן|הזינו|להזין|אשר|אשרו|לאשר|אמת|אמתו|לאמת|עדכן|עדכנו|לעדכן ... סיסמה|הסיסמה|סיסמתך|חשבון|החשבון|חשבונך|חשבונכם|פרטי|פרטים|הפרטים|אשראי|זהות|זהותך|תשלום",
+      "פרטי ... אשראי|כרטיס|חשבון|תשלום",
+      "bestätigen|verifizieren|aktualisieren ... konto|daten|identität|zahlung|passwort|auszahlung",
+      "konto|daten|identität|passwort ... bestätigen|verifizieren|aktualisieren",
+      "vérifier|confirmer|confirmez|vérifiez|valider ... compte|identité|informations|coordonnées|paiement",
+      "confirme|confirmar|atualize|atualizar|verifique|verificar ... conta|dados|senha|cadastro|identidade|cuenta|datos|identidad|contraseña"
     ]
   },
   "money_bait": {
     "message": "Uses money or prizes as bait",
-    "phrases": [
-      "you have won",
-      "claim your prize",
-      "gift card",
+    "patterns": [
+      "claim|collect|redeem|receive ... prize|reward|rewards|bonus|gift|winnings|refund|cashback|airdrop|payout|funds",
+      "you|you've|have ... won",
+      "been selected",
+      "free|deposit|welcome|bonus ... spins|bonus",
+      "gift card|cards",
       "wire transfer",
-      "bitcoin",
-      "זכית בפרס",
-      "כרטיס מתנה"
+      "bitcoin|airdrop",
+      "unclaimed|inheritance|lottery ... funds|fund|money|prize|winner|winnings",
+      "your ... refund|payout|reward|prize",
+      "זכית|זכיתם ... פרס|בפרס|במתנה|מתנה",
+      "החזר ... כספי|מס",
+      "כרטיס מתנה",
+      "gewinnen|gewonnen|gewinn|sichern ... €|euro|bonus|gutschein|preis|gewinn|freispiele",
+      "gagné|réclamez|remboursement ... cadeau|prix|€|euros|bonus|lot",
+      "resgate|resgatar|ganhou|troque|premio|prêmio|ganado ... pontos|prêmio|bônus|valores|dinheiro|premio|agora|hoje"
     ]
   }
 }

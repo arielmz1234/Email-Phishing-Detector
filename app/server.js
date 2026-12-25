@@ -1,12 +1,16 @@
 import { createApp } from "./src/app.js";
 import { databaseSettings } from "./src/databaseSettings.js";
 import { createHistory } from "./src/history.js";
+import { createKnownSites } from "./src/knownSites.js";
 import { log } from "./src/log.js";
 
 const port = process.env.PORT ?? 3000;
 const history = createHistory(log, databaseSettings());
 
-const server = createApp(log, history).listen(port, () => {
+const knownSites = createKnownSites(log);
+knownSites.start();
+
+const server = createApp(log, history, knownSites).listen(port, () => {
   log("info", "server started", { port });
 });
 

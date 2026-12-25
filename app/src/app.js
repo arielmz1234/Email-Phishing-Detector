@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import helmet from "helmet";
 import { addHistoryCheck } from "./checkHistory.js";
+import { addKnownSiteCheck } from "./knownSites.js";
 import { looksLikeText } from "./looksLikeText.js";
 import { runScan, TooComplexError } from "./runScan.js";
 import { readVisitor, rememberVisitor } from "./visitor.js";
@@ -13,9 +14,9 @@ const MB = 1024 * 1024;
 const MAX_EMAIL = 10 * MB;
 // What one server holds at the same time, scanning and waiting together.
 const MAX_OPEN_SCANS = 40;
-const MAX_OPEN_BYTES = 30 * MB;
+const MAX_OPEN_BYTES = 20 * MB;
 
-export function createApp(log, history) {
+export function createApp(log, history, knownSites) {
   const app = express();
 
   app.use(
@@ -80,7 +81,8 @@ export function createApp(log, history) {
       return res.status(415).json({ error: "This file isn't supported. Please use an .eml or .txt file." });
     }
 
-    const { clues, ...scan } = await runScan(req.body);
+    const scanned = await runScan(req.body);
+    const { clues, ...scan } = addKnownSiteCheck(scanned, knownSites.find(scanned.clues.sites));
     let result = scan;
 
     // The result matters more than the history, so a database problem doesn't stop the answer.

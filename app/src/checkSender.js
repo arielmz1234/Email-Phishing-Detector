@@ -1,5 +1,12 @@
 import { domainToUnicode } from "node:url";
+import { parse } from "tldts";
 import BRANDS from "./data/brands.json" with { type: "json" };
+import COMMON_SITES from "./data/commonSites.json" with { type: "json" };
+import REAL_BRAND_SITES from "./data/realBrandSites.json" with { type: "json" };
+
+// Honest sites with a brand in their name, like google.co.il: from the 100,000 most popular websites
+// (the Tranco list), without known phishing sites, and checked by hand.
+const REAL_SITES = [...Object.values(BRANDS).flat(), ...COMMON_SITES, ...REAL_BRAND_SITES];
 
 const LOOKALIKES = {
   0: "o", 1: "l", 3: "e", 5: "s", rn: "m", vv: "w",
@@ -7,7 +14,10 @@ const LOOKALIKES = {
 };
 
 // Ordinary words that are one letter away from a brand.
-const NORMAL_WORDS = ["cloud", "finance", "telephone", "unwind", "papal"];
+const NORMAL_WORDS = [
+  "cloud", "gcloud", "mcloud", "pcloud", "qcloud", "scloud", "ucloud", "vcloud", "xcloud",
+  "finance", "telephone", "unwind", "papal",
+];
 
 export function checkSender({ senderName, senderAddress, senderCheck }) {
   if (!senderAddress) return [];
@@ -18,17 +28,29 @@ export function checkSender({ senderName, senderAddress, senderCheck }) {
   const domain = domainToUnicode(rawDomain) || rawDomain;
   const name = senderName.toLowerCase().slice(0, 200);
 
-  for (const [brand, realDomains] of Object.entries(BRANDS)) {
-    const isReal = realDomains.some((real) => domain === real || domain.endsWith("." + real));
-    if (isReal) continue;
+  // Companies write from their own address. These are free ones, like name.onmicrosoft.com.
+  const isShared = domain.endsWith(".onmicrosoft.com") || parse(domain, { allowPrivateDomains: true }).isPrivate;
+  if (isShared) {
+    findings.push({
+      type: "shared_sender",
+      message: `Sender writes from ${domain}, a service where anyone can open an address`,
+      details: [domain],
+    });
+  }
 
-    if (imitates(domain, brand)) {
-      findings.push({
-        type: "lookalike_sender",
-        message: `Sender address ${senderAddress} imitates ${brand}`,
-        details: [senderAddress, brand],
-      });
-    } else if (name.split(/[^\p{L}\p{N}]+/u).includes(brand)) {
+  const copied = imitatedBrand(domain);
+  const parts = partsOf(domain);
+  if (copied) {
+    findings.push({
+      type: "lookalike_sender",
+      message: `Sender address ${senderAddress} imitates ${copied}`,
+      details: [senderAddress, copied],
+    });
+  }
+  for (const [brand, realDomains] of Object.entries(BRANDS)) {
+    // A copy was already reported above, and google.co.il may call itself Google.
+    const isExpected = realDomains.some((real) => isPartOf(domain, real)) || (!isShared && imitates(parts, brand));
+    if (!isExpected && name.split(/[^\p{L}\p{N}]+/u).includes(brand)) {
       findings.push({
         type: "false_name",
         message: `Sender is named "${senderName}" but writes from ${domain}`,
@@ -61,16 +83,27 @@ function checkForgery(senderAddress, { spf, dkim, dmarc }) {
   return [];
 }
 
-function imitates(domain, brand) {
-  const plain = domain.replace(/rn|vv|[0135аеорсі]/g, (found) => LOOKALIKES[found]);
+// Which brand does this website's name copy, if any?
+export function imitatedBrand(domain) {
+  const parts = partsOf(domain);
+  const brand = Object.keys(BRANDS).find((name) => imitates(parts, name));
+  return brand && !REAL_SITES.some((real) => isPartOf(domain, real)) ? brand : null;
+}
 
-  return [domain, plain].some((version) =>
-    version.split(/[.-]/).some((part) => {
-      if (part === brand) return true;
-      if (NORMAL_WORDS.includes(part)) return false;
-      return brand.length >= 6 && (part.includes(brand) || almostSame(part, brand));
-    })
-  );
+const isPartOf = (domain, real) => domain === real || domain.endsWith("." + real);
+
+// The words in a domain, as written and with imitating letters turned into the real ones.
+function partsOf(domain) {
+  const plain = domain.replace(/rn|vv|[0135аеорсі]/g, (found) => LOOKALIKES[found]);
+  return [...new Set([...domain.split(/[.-]/), ...plain.split(/[.-]/)])];
+}
+
+function imitates(parts, brand) {
+  return parts.some((part) => {
+    if (part === brand) return true;
+    if (NORMAL_WORDS.includes(part)) return false;
+    return brand.length >= 6 && (part.includes(brand) || almostSame(part, brand));
+  });
 }
 
 // True when one letter was changed, added, removed, or swapped with its neighbour.

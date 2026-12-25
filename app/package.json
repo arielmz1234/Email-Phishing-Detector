@@ -9,7 +9,8 @@
     "helmet": "^9.0.0",
     "htmlparser2": "^12.0.0",
     "pg": "^8.23.1",
-    "postal-mime": "^4.3.0"
+    "postal-mime": "^4.3.0",
+    "tldts": "^7.6.10"
   },
   "scripts": {
     "test": "node --test",
