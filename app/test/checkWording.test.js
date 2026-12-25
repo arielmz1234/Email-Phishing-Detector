@@ -20,6 +20,11 @@ test("words between and other languages", () => {
   assert.deepEqual(types("", "Votre compte est suspendu"), ["threat"]);
   assert.deepEqual(types("", "והחשבון שלך ייחסם בתוך 24 שעות"), ["urgency", "threat"]);
 });
+test("greetings without a name", () => {
+  assert.deepEqual(types("", "Dear customer, thank you"), ["generic_greeting"]);
+  assert.deepEqual(types("", "לקוח יקר, תודה"), ["generic_greeting"]);
+  assert.deepEqual(types("", "Dear Dana, thank you"), []);
+});
 test("words from different sentences are not joined", () => {
   assert.deepEqual(types("", "Please confirm. The account manager will call you."), []);
 });

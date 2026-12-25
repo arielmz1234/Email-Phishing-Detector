@@ -1,0 +1,67 @@
+# How each sign got its points
+
+Measured on 25 December 2026. "Phishing" is the average of two collections, and "normal" is the average of two others,
+so a big collection doesn't decide alone. Attachments and senders are compared only with the mailing lists.
+
+    points = 9 x log2( phishing / (normal + 0.1%) ), rounded to 5, at least 5 and at most 50
+
+Every doubling adds 9 points. The extra 0.1% is caution: a sign we never saw in normal emails can still appear there.
+We tried several scales and took the biggest one with under 1% of the normal emails used here at "Likely phishing" and under 6% at "Suspicious".
+
+| Sign | In phishing | In normal | Points |
+| --- | --- | --- | --- |
+| `web_page_file` | 2.98% | 0.02% | 40 |
+| `rare_ending` | 3.20% | 0.03% | 40 |
+| `shared_sender` | 2.83% | 0.02% | 40 |
+| `false_name` | 6.95% | 0.25% | 40 |
+| `lookalike_link` | 0.96% | 0.01% | 30 |
+| `threat` | 24.59% | 1.10% | 25 (formula: 40) |
+| `generic_greeting` | 15.95% | 0.58% | 25 (formula: 40) |
+| `asks_secrets` | 26.07% | 1.71% | 25 (formula: 35) |
+| `short_link` | 10.35% | 1.20% | 25 |
+| `odd_letters` | 0.85% | 0.02% | 25 |
+| `free_hosting` | 12.97% | 1.76% | 25 |
+| `ip_link` | 1.47% | 0.14% | 25 |
+| `urgency` | 15.67% | 3.33% | 20 |
+| `money_bait` | 7.58% | 1.77% | 20 |
+| `brand_mismatch` | 1.04% | 0.19% | 15 |
+| `link_mismatch` | 5.05% | 3.58% | 5 |
+
+Wording stops at 25, so one kind of wording is never enough for "Suspicious". Our normal emails have no messages from
+banks and shops, and honest ones also write "dear customer" or "verify your account".
+
+## Points by judgment
+
+These were too rare in the emails, or couldn't be measured there.
+
+| Sign | Points | Why |
+| --- | --- | --- |
+| `known_phishing_site` | 50 | Already reported as phishing |
+| `disguised_program`, `program_file` | 50, 40 | Can take over a computer, but seen only twice |
+| `lookalike_sender` | 40 | Seen 35 times in phishing and never in normal emails |
+| `at_sign` | 35 | The address is written to mislead, but seen only 26 times |
+| `past_bad_sender`, `past_bad_site` | 35, 30 | Depends on what the visitor checked before |
+| `forged_sender` | 30 | Honest forwarded emails fail DMARC too, so it isn't enough alone for "Likely phishing" |
+| `macro_file` | 25 | Not seen |
+| `unproven_sender` | 15 | Weaker than a DMARC failure |
+| `archive_file` | 5 | Common in honest emails |
+
+## The emails
+
+| Collection | Used to choose | Kept for the test |
+| --- | --- | --- |
+| [Nazario phishing corpus](https://monkey.org/~jose/phishing/) (CC BY 4.0) | 2015-2024: 2,558 | 2025: 432 |
+| [phishing_pot](https://github.com/rf-peixoto/phishing_pot) (CC BY-NC 4.0) | Until 2025: 4,839 | 2026: 6,372 |
+| Public [Apache](https://lists.apache.org) and [Python](https://mail.python.org/archives/) mailing lists | 2024-2025: 5,281 | 2026: 2,278 |
+| Newsletters by companies and governments, from [Common Crawl](https://commoncrawl.org) | 797 | 397 others |
+
+## The test
+
+| Emails | Likely phishing: before | Now | Suspicious or worse: before | Now |
+| --- | --- | --- | --- | --- |
+| Phishing, Nazario 2025 | 3.9% | 17.4% | 31.9% | 44.2% |
+| Phishing, phishing_pot 2026 | 5.6% | 25.0% | 50.4% | 53.2% |
+| Normal, mailing lists 2026 | 0 of 2,278 | 0 of 2,278 | 1.1% | 1.1% |
+| Normal, new newsletters | 0 of 397 | 0 of 397 | 2.5% | 1.3% |
+
+"Before" is the version with points by judgment and fewer phrases. The list of known phishing sites isn't counted.

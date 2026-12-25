@@ -1,6 +1,7 @@
-import { isIP } from "node:net";
+import { BlockList, isIP } from "node:net";
 import { parse } from "tldts";
 import { imitatedBrand } from "./checkSender.js";
+import BRANDS from "./data/brands.json" with { type: "json" };
 import SHORT_LINKS from "./data/shortLinks.json" with { type: "json" }; // from Apache SpamAssassin
 
 // At least 4 times more common in a list of 393,000 phishing sites than in the top million websites.
@@ -8,7 +9,16 @@ import SHORT_LINKS from "./data/shortLinks.json" with { type: "json" }; // from 
 const RARE_ENDINGS = [
   "gq", "tk", "cf", "ga", "ml", "icu", "sbs", "top", "cyou", "cfd", "click", "buzz", "vip", "xyz", "cam", "zip", "mov",
 ];
+// Without Facebook: honest newsletters often show their own Facebook page.
+const BRAND_SITES = Object.values(BRANDS).flat().filter((site) => !site.startsWith("facebook."));
 const SHARED = { allowPrivateDomains: true }; // one.web.app and two.web.app have different owners
+
+// Addresses inside a home or an office, which can't lead to a stranger's website.
+const HOME_ADDRESSES = new BlockList();
+for (const [start, bits] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["127.0.0.0", 8], ["172.16.0.0", 12], ["192.168.0.0", 16]]) {
+  HOME_ADDRESSES.addSubnet(start, bits);
+}
+
 const LOOKS_LIKE_ADDRESS = /^(https?:\/\/|www\.)|\.(com|org|net|gov|edu|io|il)(\/|$)/i;
 
 export function checkLinks(links, provenSite = null) {
@@ -20,7 +30,7 @@ export function checkLinks(links, provenSite = null) {
     const add = (type, message, details = [host]) =>
       findings.set(type + host, { type, message, details, url });
 
-    if (isIP(host.replace(/[\[\]]/g, ""))) {
+    if (isIP(host.replace(/[\[\]]/g, "")) && !HOME_ADDRESSES.check(host)) {
       add("ip_link", `Link goes to a bare IP address (${host}) instead of a website name`);
     }
     if (RARE_ENDINGS.includes(host.split(".").at(-1))) {
@@ -41,7 +51,8 @@ export function checkLinks(links, provenSite = null) {
     if (host.includes("xn--")) {
       add("odd_letters", `Website name uses special letters that can imitate others: ${host}`);
     }
-    if (URL.parse(url).username) {
+    // In paypal.com@evil.com the first part looks like a website. In admin@example.com it doesn't.
+    if (URL.parse(url).username.includes(".")) {
       add("at_sign", `Everything before the @ is a disguise, the link really goes to ${host}`);
     }
 
@@ -49,7 +60,9 @@ export function checkLinks(links, provenSite = null) {
     // A proven sender may show its own site while using a tracking link.
     const isOwnSite = provenSite && shownHost && sameSite(shownHost, provenSite);
     if (shownHost && !sameSite(shownHost, host) && !isOwnSite) {
-      add("link_mismatch", `Link shows ${shownHost} but goes to ${host}`, [shownHost, host]);
+      // Newsletters do this too, to count clicks, but rarely with a brand's name.
+      const isBrand = BRAND_SITES.some((site) => sameSite(shownHost, site));
+      add(isBrand ? "brand_mismatch" : "link_mismatch", `Link shows ${shownHost} but goes to ${host}`, [shownHost, host]);
     }
   }
 

@@ -21,18 +21,18 @@ test("the normal sample gets no points", async () => {
 
 test("pasted text is scanned but marked as partial", async () => {
   const result = await scanSample("pasted-text.txt");
-  assert.equal(result.verdict, "Suspicious");
+  assert.equal(result.verdict, "Likely phishing");
   assert.equal(result.isPartial, true);
 });
 
 test("the same kind of finding counts once", async () => {
   const result = await scanEmail("From: a@example.com\n\nhttp://192.0.2.1/ http://192.0.2.2/");
   assert.equal(result.findings.length, 2);
-  assert.equal(result.score, 35);
+  assert.equal(result.score, 25);
 });
 
 test("one weak sign alone is not called suspicious", async () => {
   const result = await scanEmail("From: a@example.com\nSubject: Urgent\n\nCall me");
-  assert.equal(result.score, 10);
+  assert.equal(result.score, 20);
   assert.equal(result.verdict, "No strong signs of phishing");
 });

@@ -27,7 +27,7 @@ export function checkWording({ subject, text }) {
 }
 
 function toRegex(pattern) {
-  const words = pattern.split(" ").map((part) => (part === "..." ? "(?:[^ .!?]+ ){0,4}" : `(?:${part}) `));
+  const words = pattern.split(" ").map((part) => (part === "..." ? "(?:[^ .,;:!?]+ ){0,4}" : `(?:${part}) `));
   // Whole words only. A Hebrew word may start with a letter like "the" or "and".
   return `(?<![\\p{L}\\p{N}])[והבלכמש]?${words.join("").slice(0, -1)}(?![\\p{L}\\p{N}'’])`;
 }

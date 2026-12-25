@@ -23,12 +23,18 @@
   "threat": {
     "message": "Threatens you with a problem",
     "patterns": [
-      "account|accounts|access|mailbox|wallet|card|profile|service|cloud|id ... suspended|locked|blocked|limited|restricted|closed|terminated|deactivated|disabled|deleted",
+      "account|accounts|access|mailbox|wallet|card|profile|service|cloud|id ... suspended|locked|blocked|limited|restricted|closed|terminated|deactivated|disabled|deleted|suspension|deactivation|termination",
+      "suspension|deactivation|termination ... account|access|mailbox|service",
+      "account|payment|package|order|shipment|membership ... on hold",
+      "will|about to expire",
+      "pending|undelivered|quarantined|blocked ... messages|emails|mails",
+      "continue|keep using ... account|mailbox|email|service",
+      "security alert|notice|warning",
       "suspend|suspending|block|blocked|limit|limited|terminate|deactivate|delete ... account|access|mailbox|card",
       "password|storage|subscription|mailbox ... expire|expires|expired|full",
-      "unusual|suspicious|unauthorized|unrecognized ... activity|login|sign-in|transaction|access",
+      "unusual|suspicious|unauthorized|unrecognized|irregular ... activity|login|sign-in|transaction|access",
       "legal action",
-      "package|parcel|shipment|delivery ... held|failed|suspended|pending",
+      "package|parcel|shipment ... held|failed|suspended|pending",
       "החשבון|חשבונך|חשבונכם|הכרטיס|כרטיסך|הגישה ... ננעל|ייחסם|נחסם|יינעל|הושעה|יושעה|הוגבל|ייסגר|נחסמה|תיחסם",
       "פעילות ... חריגה|חשודה",
       "החבילה|המשלוח|חבילה|משלוח ... ממתינה|ממתין|מעוכבת|מעוכב|נעצרה|עוכב|עוכבה",
@@ -40,7 +46,9 @@
   "asks_secrets": {
     "message": "Asks for private details",
     "patterns": [
-      "verify|confirm|validate|authenticate|update|provide|enter|submit ... account|accounts|password|identity|payment|billing|wallet|card|login|bank|personal|security|pin|kyc",
+      "verify|confirm|validate|authenticate|update|upgrade|provide|enter|submit ... account|accounts|password|identity|payment|billing|wallet|card|login|bank|personal|security|pin|kyc|mailbox|membership",
+      "verify|confirm|validate|update|review your information|details|records|profile",
+      "account verification|validation|update|confirmation",
       "reset|change|keep ... password|passwords",
       "reactivate|unlock|restore|recover ... account|access|wallet|mailbox",
       "secure ... account|wallet",
@@ -60,7 +68,7 @@
     "patterns": [
       "claim|collect|redeem|receive ... prize|reward|rewards|bonus|gift|winnings|refund|cashback|airdrop|payout|funds",
       "you|you've|have ... won",
-      "been selected",
+      "you|you've ... been selected",
       "free|deposit|welcome|bonus ... spins|bonus",
       "gift card|cards",
       "wire transfer",
@@ -73,6 +81,17 @@
       "gewinnen|gewonnen|gewinn|sichern ... €|euro|bonus|gutschein|preis|gewinn|freispiele",
       "gagné|réclamez|remboursement ... cadeau|prix|€|euros|bonus|lot",
       "resgate|resgatar|ganhou|troque|premio|prêmio|ganado ... pontos|prêmio|bônus|valores|dinheiro|premio|agora|hoje"
+    ]
+  },
+  "generic_greeting": {
+    "message": "Greets you without your name",
+    "patterns": [
+      "dear|attention ... customer|user|client|member|subscriber|cardholder|beneficiary|webmail",
+      "dear valued|account|email|e-mail|sir|friend|winner",
+      "לקוח|לקוחה|משתמש יקר|יקרה|נכבד|נכבדה",
+      "geehrter|geehrte|lieber|liebe ... kunde|kundin|nutzer|kontoinhaber",
+      "cher|chère client|cliente|utilisateur|membre",
+      "prezado|prezada|caro|estimado|estimada|querido ... cliente|usuário|usuario|titular"
     ]
   }
 }
