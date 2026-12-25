@@ -95,6 +95,24 @@ test("a scan that takes too long is stopped", async () => {
   await assert.rejects(runScan(hostile, 300), TooComplexError);
 });
 
+test("an email with too much text is refused, but a big attachment is fine", async () => {
+  const text = "a normal line\n".repeat(200_000); // 2.8 MB
+  const file = "QUJD\n".repeat(600_000); // 3 MB
+  assert.equal((await scan(`From: a@example.com\n\n${text}`)).status, 422);
+  assert.equal((await scan(`From: a@example.com\nContent-Type: application/pdf; name=a.pdf\nContent-Disposition: attachment\nContent-Transfer-Encoding: base64\n\n${file}`)).status, 200);
+});
+
+test("after stuck and broken scans, the next emails are scanned as usual", async () => {
+  const stuck = "From: a@example.com\nContent-Type: text/html\n\n" + "<div>".repeat(400_000);
+  const broken = "From: a@example.com\nContent-Type: multipart/mixed; boundary=X\n\n" + "--X\n\n\n".repeat(20000);
+  const problems = await Promise.allSettled([stuck, stuck, broken, stuck].map((email) => runScan(email, 300)));
+  assert.ok(problems.every(({ reason }) => reason instanceof TooComplexError));
+
+  const senders = Array.from({ length: 20 }, (_, i) => `person${i}@example.com`);
+  const results = await Promise.all(senders.map((sender) => runScan(`From: ${sender}\n\nhello`)));
+  assert.deepEqual(results.map((result) => result.sender), senders); // each email got its own answer
+});
+
 test("the answer never lists more than 50 findings", async () => {
   const links = Array.from({ length: 200 }, (_, i) => `http://site${i}.top/`).join(" ");
   const response = await scan(`From: a@example.com\n\n${links}`);

@@ -13,7 +13,7 @@ const MB = 1024 * 1024;
 const MAX_EMAIL = 10 * MB;
 // What one server holds at the same time, scanning and waiting together.
 const MAX_OPEN_SCANS = 40;
-const MAX_OPEN_BYTES = 80 * MB;
+const MAX_OPEN_BYTES = 30 * MB;
 
 export function createApp(log, history) {
   const app = express();

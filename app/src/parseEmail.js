@@ -1,6 +1,9 @@
 import PostalMime from "postal-mime";
 import { parseDocument, DomUtils } from "htmlparser2";
 
+// Without attachments. Gmail cuts messages after 0.1 MB, and huge ones would fill the memory.
+const MAX_TEXT = 2 * 1024 * 1024;
+
 const HEADER = /^(from|to|subject|date|received|return-path|mime-version):/im;
 
 export async function parseEmail(rawEmail) {
@@ -15,6 +18,9 @@ export async function parseEmail(rawEmail) {
     input = "\n" + email;
   }
   const mail = await PostalMime.parse(input);
+  if ((mail.html?.length ?? 0) + (mail.text?.length ?? 0) > MAX_TEXT) {
+    throw Object.assign(new Error("The email has too much text"), { code: "EMAXTEXT" });
+  }
 
   const html = parseDocument(mail.html ?? "");
   const text = mail.text?.trim() || DomUtils.innerText(html).trim();

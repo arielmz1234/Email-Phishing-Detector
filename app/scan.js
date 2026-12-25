@@ -22,7 +22,13 @@ if (!looksLikeText(rawEmail)) {
   process.exit(1);
 }
 
-printResult(await scanEmail(rawEmail));
+try {
+  printResult(await scanEmail(rawEmail));
+} catch (error) {
+  if (!error.code?.startsWith("EMAX")) throw error;
+  console.error(`This email is too complex to check: ${error.message}`);
+  process.exit(1);
+}
 
 function printResult({ sender, subject, score, verdict, findings, isPartial }) {
   print(`Verdict: ${verdict} (${score}/100)`);
