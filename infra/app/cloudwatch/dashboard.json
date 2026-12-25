@@ -1,0 +1,270 @@
+{
+  "start": "-PT1H",
+  "periodOverride": "inherit",
+  "widgets": [
+    {
+      "type": "text", "x": 0, "y": 0, "width": 24, "height": 2,
+      "properties": {
+        "markdown": "## Overview\nRight now, or the total for the time chosen above. Opening the page once is about 20 requests, because every file counts."
+      }
+    },
+    {
+      "type": "metric", "x": 0, "y": 2, "width": 4, "height": 5,
+      "properties": {
+        "title": "Healthy servers",
+        "region": "eu-north-1",
+        "view": "singleValue",
+        "period": 60,
+        "metrics": [
+          ["AWS/ApplicationELB", "HealthyHostCount", "TargetGroup", "${target_group}", "LoadBalancer", "${load_balancer}", {"stat": "Minimum", "label": "Healthy", "color": "#0aac23"}]
+        ]
+      }
+    },
+    {
+      "type": "metric", "x": 4, "y": 2, "width": 6, "height": 5,
+      "properties": {
+        "title": "Failed requests",
+        "region": "eu-north-1",
+        "view": "singleValue",
+        "period": 60,
+        "metrics": [
+          [{"expression": "RUNNING_SUM(SUM([TIME_SERIES(0), app]))", "id": "app_or_0", "label": "App error", "color": "#dc3c3d"}],
+          ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "LoadBalancer", "${load_balancer}", {"stat": "Sum", "id": "app", "visible": false}],
+          [{"expression": "RUNNING_SUM(SUM([TIME_SERIES(0), none]))", "id": "none_or_0", "label": "No answer", "color": "#f18a59"}],
+          ["AWS/ApplicationELB", "HTTPCode_ELB_5XX_Count", "LoadBalancer", "${load_balancer}", {"stat": "Sum", "id": "none", "visible": false}]
+        ]
+      }
+    },
+    {
+      "type": "metric", "x": 10, "y": 2, "width": 4, "height": 5,
+      "properties": {
+        "title": "Response time (p95)",
+        "region": "eu-north-1",
+        "view": "singleValue",
+        "period": 60,
+        "metrics": [
+          ["AWS/ApplicationELB", "TargetResponseTime", "TargetGroup", "${target_group}", "LoadBalancer", "${load_balancer}", {"stat": "p95", "label": "95% are faster than", "color": "#3987e5"}]
+        ]
+      }
+    },
+    {
+      "type": "metric", "x": 14, "y": 2, "width": 4, "height": 5,
+      "properties": {
+        "title": "Requests",
+        "region": "eu-north-1",
+        "view": "singleValue",
+        "period": 60,
+        "metrics": [
+          [{"expression": "RUNNING_SUM(SUM([TIME_SERIES(0), requests]))", "id": "requests_or_0", "label": "Requests", "color": "#3987e5"}],
+          ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", "${load_balancer}", {"stat": "Sum", "id": "requests", "visible": false}]
+        ]
+      }
+    },
+    {
+      "type": "metric", "x": 18, "y": 2, "width": 3, "height": 5,
+      "properties": {
+        "title": "CPU",
+        "region": "eu-north-1",
+        "view": "gauge",
+        "period": 60,
+        "yAxis": {"left": {"min": 0, "max": 100}},
+        "annotations": {"horizontal": [{"value": 80, "color": "#dc3c3d", "fill": "above"}, [{"value": 60, "color": "#fbb315"}, {"value": 80}], {"value": 60, "color": "#0aac23", "fill": "below"}]},
+        "metrics": [
+          ["AWS/EC2", "CPUUtilization", "AutoScalingGroupName", "${name}", {"stat": "Average", "label": "Average"}]
+        ]
+      }
+    },
+    {
+      "type": "metric", "x": 21, "y": 2, "width": 3, "height": 5,
+      "properties": {
+        "title": "Memory",
+        "region": "eu-north-1",
+        "view": "gauge",
+        "period": 60,
+        "yAxis": {"left": {"min": 0, "max": 100}},
+        "annotations": {"horizontal": [{"value": 90, "color": "#dc3c3d", "fill": "above"}, [{"value": 75, "color": "#fbb315"}, {"value": 90}], {"value": 75, "color": "#0aac23", "fill": "below"}]},
+        "metrics": [
+          [{"expression": "MAX(SEARCH('{${name},InstanceId,Server} MetricName=\"mem_used_percent\" Server=(\"Server 1-a\" OR \"Server 1-b\")', 'Average', 60))", "label": "Fullest server"}]
+        ]
+      }
+    },
+    {
+      "type": "alarm", "x": 0, "y": 7, "width": 24, "height": 3,
+      "properties": {
+        "title": "Alarms",
+        "alarms": ${alarms}
+      }
+    },
+    {
+      "type": "text", "x": 0, "y": 10, "width": 24, "height": 2,
+      "properties": {
+        "markdown": "## Visitors\nGreen worked. Yellow is a mistake in the request, like a wrong address. Red and orange are our fault. Gaps in the response time are minutes with no visitors."
+      }
+    },
+    {
+      "type": "metric", "x": 0, "y": 12, "width": 12, "height": 7,
+      "properties": {
+        "title": "Requests per minute",
+        "region": "eu-north-1",
+        "view": "timeSeries",
+        "period": 60,
+        "yAxis": {"left": {"min": 0, "showUnits": false}},
+        "metrics": [
+          [{"expression": "SUM([TIME_SERIES(0), none])", "id": "none_or_0", "label": "No answer (5xx)", "color": "#f18a59"}],
+          ["AWS/ApplicationELB", "HTTPCode_ELB_5XX_Count", "LoadBalancer", "${load_balancer}", {"stat": "Sum", "id": "none", "visible": false}],
+          [{"expression": "SUM([TIME_SERIES(0), app])", "id": "app_or_0", "label": "App error (5xx)", "color": "#dc3c3d"}],
+          ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "LoadBalancer", "${load_balancer}", {"stat": "Sum", "id": "app", "visible": false}],
+          [{"expression": "SUM([TIME_SERIES(0), mistake])", "id": "mistake_or_0", "label": "Bad request (4xx)", "color": "#fbb315"}],
+          ["AWS/ApplicationELB", "HTTPCode_Target_4XX_Count", "LoadBalancer", "${load_balancer}", {"stat": "Sum", "id": "mistake", "visible": false}],
+          [{"expression": "SUM([TIME_SERIES(0), moved])", "id": "moved_or_0", "label": "Not changed or moved (3xx)", "color": "#3987e5"}],
+          ["AWS/ApplicationELB", "HTTPCode_Target_3XX_Count", "LoadBalancer", "${load_balancer}", {"stat": "Sum", "id": "moved", "visible": false}],
+          [{"expression": "SUM([TIME_SERIES(0), ok])", "id": "ok_or_0", "label": "Worked (2xx)", "color": "#0aac23"}],
+          ["AWS/ApplicationELB", "HTTPCode_Target_2XX_Count", "LoadBalancer", "${load_balancer}", {"stat": "Sum", "id": "ok", "visible": false}]
+        ]
+      }
+    },
+    {
+      "type": "metric", "x": 12, "y": 12, "width": 12, "height": 7,
+      "properties": {
+        "title": "Response time (seconds)",
+        "region": "eu-north-1",
+        "view": "timeSeries",
+        "period": 60,
+        "yAxis": {"left": {"min": 0, "showUnits": false}},
+        "annotations": {"horizontal": [{"label": "Alarm", "value": 2, "color": "#dc3c3d"}]},
+        "metrics": [
+          ["AWS/ApplicationELB", "TargetResponseTime", "TargetGroup", "${target_group}", "LoadBalancer", "${load_balancer}", {"stat": "p95", "label": "Slowest 5% (p95)", "color": "#3987e5"}],
+          ["AWS/ApplicationELB", "TargetResponseTime", "TargetGroup", "${target_group}", "LoadBalancer", "${load_balancer}", {"stat": "Average", "label": "Average", "color": "#9a9a98"}]
+        ]
+      }
+    },
+    {
+      "type": "text", "x": 0, "y": 19, "width": 24, "height": 2,
+      "properties": {
+        "markdown": "## Servers\nUnhealthy servers get no visitors, and Auto Scaling replaces them. Above 50% CPU for 3 minutes, AWS adds a server, up to four."
+      }
+    },
+    {
+      "type": "metric", "x": 0, "y": 21, "width": 8, "height": 7,
+      "properties": {
+        "title": "Healthy and unhealthy servers",
+        "region": "eu-north-1",
+        "view": "timeSeries",
+        "period": 60,
+        "yAxis": {"left": {"min": 0, "showUnits": false}},
+        "metrics": [
+          ["AWS/ApplicationELB", "HealthyHostCount", "TargetGroup", "${target_group}", "LoadBalancer", "${load_balancer}", {"stat": "Minimum", "label": "Healthy", "color": "#0aac23"}],
+          ["AWS/ApplicationELB", "UnHealthyHostCount", "TargetGroup", "${target_group}", "LoadBalancer", "${load_balancer}", {"stat": "Maximum", "label": "Unhealthy", "color": "#dc3c3d"}]
+        ]
+      }
+    },
+    {
+      "type": "metric", "x": 8, "y": 21, "width": 8, "height": 7,
+      "properties": {
+        "title": "CPU (%)",
+        "region": "eu-north-1",
+        "view": "timeSeries",
+        "period": 60,
+        "yAxis": {"left": {"min": 0, "max": 100, "showUnits": false}},
+        "annotations": {"horizontal": [{"label": "Alarm", "value": 80, "color": "#dc3c3d"}]},
+        "metrics": [
+          ["AWS/EC2", "CPUUtilization", "AutoScalingGroupName", "${name}", {"stat": "Maximum", "label": "Busiest server", "color": "#3987e5"}],
+          ["AWS/EC2", "CPUUtilization", "AutoScalingGroupName", "${name}", {"stat": "Average", "label": "Average", "color": "#9a9a98"}]
+        ]
+      }
+    },
+    {
+      "type": "metric", "x": 16, "y": 21, "width": 8, "height": 7,
+      "properties": {
+        "title": "Memory (%)",
+        "region": "eu-north-1",
+        "view": "timeSeries",
+        "period": 60,
+        "yAxis": {"left": {"min": 0, "max": 100, "showUnits": false}},
+        "metrics": [
+          [{"expression": "REMOVE_EMPTY(SEARCH('{${name},InstanceId,Server} MetricName=\"mem_used_percent\" Server=\"Server 1-a\"', 'Average', 60))", "label": "$${PROP('Dim.Server')} ($${PROP('Dim.InstanceId')})", "color": "#3987e5"}],
+          [{"expression": "REMOVE_EMPTY(SEARCH('{${name},InstanceId,Server} MetricName=\"mem_used_percent\" Server=\"Server 1-b\"', 'Average', 60))", "label": "$${PROP('Dim.Server')} ($${PROP('Dim.InstanceId')})", "color": "#00a888"}],
+          [{"expression": "REMOVE_EMPTY(SEARCH('{${name},InstanceId,Server} MetricName=\"mem_used_percent\" Server=\"Grafana server\"', 'Average', 60))", "label": "$${PROP('Dim.Server')} ($${PROP('Dim.InstanceId')})", "color": "#9a9a98"}]
+        ]
+      }
+    },
+    {
+      "type": "text", "x": 0, "y": 28, "width": 24, "height": 2,
+      "properties": {
+        "markdown": "## Database\nEach server keeps up to 5 open connections."
+      }
+    },
+    {
+      "type": "metric", "x": 0, "y": 30, "width": 8, "height": 6,
+      "properties": {
+        "title": "CPU (%)",
+        "region": "eu-north-1",
+        "view": "timeSeries",
+        "period": 60,
+        "yAxis": {"left": {"min": 0, "max": 100, "showUnits": false}},
+        "metrics": [
+          ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", "${name}", {"stat": "Average", "label": "CPU", "color": "#3987e5"}]
+        ]
+      }
+    },
+    {
+      "type": "metric", "x": 8, "y": 30, "width": 8, "height": 6,
+      "properties": {
+        "title": "Open connections",
+        "region": "eu-north-1",
+        "view": "timeSeries",
+        "period": 60,
+        "yAxis": {"left": {"min": 0, "showUnits": false}},
+        "metrics": [
+          ["AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier", "${name}", {"stat": "Maximum", "label": "Connections", "color": "#3987e5"}]
+        ]
+      }
+    },
+    {
+      "type": "metric", "x": 16, "y": 30, "width": 8, "height": 6,
+      "properties": {
+        "title": "Free storage (bytes)",
+        "region": "eu-north-1",
+        "view": "timeSeries",
+        "period": 60,
+        "yAxis": {"left": {"min": 0, "showUnits": false}},
+        "metrics": [
+          ["AWS/RDS", "FreeStorageSpace", "DBInstanceIdentifier", "${name}", {"stat": "Minimum", "label": "Free", "color": "#3987e5"}]
+        ]
+      }
+    },
+    {
+      "type": "text", "x": 0, "y": 36, "width": 24, "height": 2,
+      "properties": {
+        "markdown": "## Events and logs\nWhat AWS did by itself and why, then the app's problems, then every line the app writes. After an alarm, look here."
+      }
+    },
+    {
+      "type": "log", "x": 0, "y": 38, "width": 24, "height": 8,
+      "properties": {
+        "title": "What happened in AWS",
+        "region": "eu-north-1",
+        "view": "table",
+        "query": "SOURCE '${events}' | fields @timestamp, coalesce(detail.Description, detail.alarmName, detail.Message, `detail-type`) as What, detail.state.value as State, coalesce(detail.Cause, detail.state.reason) as Why | sort @timestamp desc | limit 100"
+      }
+    },
+    {
+      "type": "log", "x": 0, "y": 46, "width": 12, "height": 9,
+      "properties": {
+        "title": "Errors and warnings",
+        "region": "eu-north-1",
+        "view": "table",
+        "query": "SOURCE '${log_group}' | fields @timestamp, level, message, reason, status, path | filter level in [\"error\", \"warn\"] or status >= 500 | sort @timestamp desc | limit 100"
+      }
+    },
+    {
+      "type": "log", "x": 12, "y": 46, "width": 12, "height": 9,
+      "properties": {
+        "title": "All logs from our app",
+        "region": "eu-north-1",
+        "view": "table",
+        "query": "SOURCE '${log_group}' | fields @timestamp, level, message, method, path, status | sort @timestamp desc | limit 100"
+      }
+    }
+  ]
+}

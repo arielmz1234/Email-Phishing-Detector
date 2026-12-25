@@ -5,7 +5,7 @@ Everything runs in `eu-north-1` (Stockholm) and is split into two Terraform proj
 | Project | What it creates | Time |
 |---|---|---|
 | `foundation` | Network, database, image storage, cost warnings, the address for alarm emails | About 20 minutes, so it's created in advance |
-| `app` | NAT Gateway, two servers (up to four when busy), their permissions, load balancer, CloudFront (HTTPS), alarms, event log, Grafana | A few minutes, so it's created during the demo |
+| `app` | NAT Gateway, two servers (up to four when busy), their permissions, load balancer, CloudFront (HTTPS), alarms, event log, CloudWatch dashboard, Grafana | A few minutes, so it's created during the demo |
 
 ## Create everything
 
@@ -46,10 +46,22 @@ terraform init
 terraform apply
 ```
 
-## Open Grafana
+## See how the site is doing
 
-Grafana shows the servers, requests, errors, database, logs and what AWS did by itself on one page. It has no public address, so
-you reach it through a private tunnel. This needs the
+The CloudWatch dashboard shows the servers, requests, errors, database, alarms, logs and what AWS did by
+itself on one page. It opens in the browser, in the AWS account you're signed in to. Show its link, run
+from `app`:
+
+```
+terraform output -raw dashboard
+```
+
+It starts almost empty. Open the website and scan a few emails, and the numbers appear after a minute or
+two. The page is `app/cloudwatch/dashboard.json`.
+
+## Open Grafana (optional)
+
+Grafana shows the same panels in another tool. It has no public address, so you reach it through a private tunnel. This needs the
 [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html)
 and an AWS sign-in.
 
