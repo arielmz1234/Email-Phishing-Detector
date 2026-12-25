@@ -65,3 +65,23 @@ These were too rare in the emails, or couldn't be measured there.
 | Normal, new newsletters | 0 of 397 | 0 of 397 | 2.5% | 1.3% |
 
 "Before" is the version with points by judgment and fewer phrases. The list of known phishing sites isn't counted.
+
+## What we still miss
+
+About half of the phishing emails in the test get under 30 points. We scanned them again with the full check on
+25 December 2026 and looked at why. One email can be in several rows.
+
+| Why | Nazario 2025, 248 missed | phishing_pot 2026, 2,946 missed |
+| --- | --- | --- |
+| No sign at all | 48% | 62% |
+| Exactly one kind of sign, which is kept under 30 points to protect honest emails | 50% | 38% |
+| The sender check passed: scammers use their own sites, or real accounts and services | 60% | 62% |
+| A link is on today's list of known phishing sites | 1 email | 7 emails |
+
+- **Many are advertising, not fake logins.** We read 50 random missed emails from phishing_pot, and 32 were casinos,
+  insurance, prizes, dating and similar. Our signs look for stolen names, passwords and pressure.
+- **Calm emails.** "Your order is complete, call this number" has no threat, no question and sometimes no link.
+- **Languages.** We miss 87% of the Dutch and 80% of the French ones there, against 58% of the English ones.
+- **What we can't see.** We don't open the links, read text inside pictures, or check how old a website is.
+
+We could lower the limit of 30, but then more honest emails would be called suspicious.
