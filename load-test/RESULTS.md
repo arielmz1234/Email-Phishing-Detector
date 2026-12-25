@@ -5,6 +5,52 @@ database with a standby copy. The test (`scans.js`) sends made-up emails from on
 
 "Failed" means no score. Those were our own polite refusals, "We're very busy right now" (503), plus 3 bad gateway (502) errors.
 
+## The newest versions, 1.0.7 and 1.0.8
+
+Tested on 25 December 2026. The history had about 140,000 rows at the start and 530,000 at the end.
+
+| Scans per second | How long | Version | 95% faster than | Refused | Scored, but not saved in the history |
+| --- | --- | --- | --- | --- | --- |
+| 100 | 3 minutes | 1.0.7 | 138 ms | 0 | 0 |
+| 200 | 3 minutes | 1.0.7 | 139 ms | 0 | 0 |
+| 300 | 1 minute | 1.0.7 | 140 ms | 0 | 0 |
+| 400 | 1 minute | 1.0.7 | 155 ms | 0 | 0 |
+| 500 | 1 minute | 1.0.7 | 220 ms | 0 | 0 |
+| 300 | 5 minutes | 1.0.7 | 165 ms | 0 | **2,570 of 90,000** |
+| 300 | 5 minutes, again | 1.0.7 | 186 ms | 0 | **2,625 of 90,001** (most of them in the first seconds, soon after a database switch) |
+| 300 | 5 minutes | 1.0.7 with the new setting of 1.0.8 | 147 ms | 0 | **0 of 90,001** |
+
+With 1.0.6 and 100,000 rows, 100 a second stopped after 68 seconds with 6.3% refused.
+The servers' CPU reached about 40% at most. We didn't go above 500, because then we'd be testing the home internet connection.
+
+**What changed in 1.0.7**
+
+1. **PostgreSQL studies 3,000 rows instead of 30,000** (`ANALYZE`). RDS logs every run that takes 10 seconds or more. Before the
+   change there were seven, of 14 to 31 seconds. After it there were none.
+2. **An email gives up its place as soon as its scan ends.** Before, it kept it until the history was saved, so a slow database
+   filled all 40 places. Now up to 200 small results wait separately.
+
+**What was still wrong, and how we found it.** Nobody was refused, so the load test said 0% failed. But the `history-not-saved`
+alarm went off. The logs showed two freezes of about 5 and 8 seconds, too short for RDS's log. We repeated the test and asked the
+database five times a second what it was doing. The freeze came during `VACUUM`, PostgreSQL's other housekeeping job. By default it
+tidies new rows only after the table grew by a fifth, so it had about 230 MB to go through at once.
+
+**What changed in 1.0.8:** it tidies after every 5,000 new rows. In the same test it ran 10 times instead of once, each time
+under a second, and the longest pause we saw was about 0.7 seconds.
+
+### When the database is really gone
+
+| Test | What happened |
+| --- | --- |
+| The database frozen for 5 seconds, 60 scans a second, on a normal computer. **1.0.6** | 227 of 720 refused, 35 scored without saving |
+| The same, **1.0.7** | **0 refused**, 115 scored without saving |
+| Switching to the standby copy on AWS, 60 scans a second. **1.0.7** | **0 of 3,359 refused**. 480 weren't saved, and those answers took about 3 seconds |
+
+In the last test, the load test stopped by itself after a minute, because answers took over 2 seconds. The database was back 22 seconds
+after the switch started, and the history worked again without anyone touching the app.
+
+Memory stayed safe too: 60 very big emails at once used 407 of the 700 MB.
+
 ## Before and after the lighter scans, a minute at each speed
 
 | Scans per second | Version | Half faster than | 95% faster than | Failed |
@@ -19,7 +65,7 @@ database with a standby copy. The test (`scans.js`) sends made-up emails from on
 
 1.0.5 started a new thread for every email, about 118 ms of CPU for 1 ms of scanning. 1.0.6 keeps two threads ready.
 
-## The same version, later and for longer
+## Version 1.0.6, later and for longer
 
 Every scan is saved, so by now the history table had about 100,000 rows.
 
@@ -33,7 +79,7 @@ Every scan is saved, so by now the history table had about 100,000 rows.
 
 So 300 a second is a short peak that worked, not a speed the site can hold.
 
-## What ran out?
+## What ran out in 1.0.6?
 
 | Suspect | What we saw | Guilty? |
 | --- | --- | --- |
@@ -48,7 +94,7 @@ So 300 a second is a short peak that worked, not a speed the site can hold.
 2. New emails were refused immediately while 40 on each server waited. So the servers were awake and waiting for something.
 3. We asked the database what it was doing, five times a second. A tiny question took 3 ms, and then suddenly 100 to 3,600 ms.
 4. At that moment PostgreSQL had started its automatic housekeeping (`autovacuum: VACUUM ANALYZE`) on the history table. Its log
-   shows five long runs, of 14, 18, 25, 31 and 31 seconds, and all the long slowdowns are inside them.
+   showed five long runs, of 14, 18, 25, 31 and 31 seconds, and all the long slowdowns were inside them.
 
 **Why is it so heavy?** To plan its searches, PostgreSQL studies 30,000 sample rows each time 5% of the table changes. A load
 test changes it very quickly. The same work took 0.15 seconds on a normal computer. On our database, free memory fell from
@@ -58,6 +104,5 @@ test changes it very quickly. The same work took 0.15 seconds on a normal comput
 
 ## Ideas, not done yet
 
-- Study fewer rows (`default_statistics_target` 10 instead of 100). On a normal computer this was 8 times faster: 19 ms instead of 151.
-- Free an email's place when its scan ends, before the history is saved.
-- A database with 2 GB of memory. It costs more, so the free ideas come first.
+- A limit for each visitor, so one person can't fill all the places.
+- A database with 2 GB of memory. It costs more, and with these results it isn't needed yet.
