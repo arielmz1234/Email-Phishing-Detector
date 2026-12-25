@@ -141,7 +141,7 @@
     {
       "type": "text", "x": 0, "y": 19, "width": 24, "height": 2,
       "properties": {
-        "markdown": "## Servers\nUnhealthy servers get no visitors, and Auto Scaling replaces them. Above 50% CPU for 3 minutes, AWS adds a server, up to four."
+        "markdown": "## Servers\nUnhealthy servers get no visitors, and Auto Scaling replaces them."
       }
     },
     {

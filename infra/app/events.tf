@@ -7,7 +7,7 @@ resource "aws_cloudwatch_event_rule" "happened" {
     source = ["aws.autoscaling", "aws.cloudwatch", "aws.rds"]
     resources = [
       { wildcard = "*:autoScalingGroupName/${local.name}" },
-      { wildcard = "*:alarm:${local.name}-*" }, # only our six, not the two that scaling uses
+      { wildcard = "*:alarm:${local.name}-*" },
       { wildcard = "*:db:${local.name}" },
     ]
   })
