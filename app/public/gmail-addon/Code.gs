@@ -76,12 +76,15 @@ function visitorId() {
 
 // ---- What the panel looks like. The pictures come from our website, drawn in its style.
 
-function resultCard(words, { score, findings }) {
+function resultCard(words, { sender, score, findings }) {
   const level = score >= 60 ? "high" : score >= 30 ? "medium" : "low";
   const color = { high: "#b0271f", medium: "#7c4a00", low: "#0b6845" }[level];
   const { verdict, advice } = words.levels[level];
 
-  const summary = CardService.newCardSection()
+  const summary = CardService.newCardSection();
+  // A conversation can hold emails from several people, so say whose email this is.
+  if (sender) summary.addWidget(paragraph(words, words.checked(alone(clean(sender)))));
+  summary
     .addWidget(picture("score-" + score, words.score(score)))
     .addWidget(paragraph(words, `<b><font color="${color}">${verdict}</font></b><br>${advice}`));
 
@@ -172,6 +175,7 @@ const ENGLISH = {
   check: "Check this email",
   checkAgain: "Check again",
   tryAgain: "Try again",
+  checked: (sender) => `Checked the email from ${sender}`,
   score: (score) => `Risk score: ${score} out of 100`,
   signs: (count) => (count === 1 ? "1 warning sign" : `${count} warning signs`),
   levels: {
@@ -200,6 +204,7 @@ const HEBREW = {
   check: "בדיקת המייל",
   checkAgain: "בדיקה חוזרת",
   tryAgain: "ניסיון נוסף",
+  checked: (sender) => `נבדק המייל מאת ${sender}`,
   score: (score) => `ציון סיכון: ${score} מתוך 100`,
   signs: (count) => (count === 1 ? "סימן אזהרה אחד" : `${count} סימני אזהרה`),
   levels: {

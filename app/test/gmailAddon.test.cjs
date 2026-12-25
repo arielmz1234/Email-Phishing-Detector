@@ -108,6 +108,19 @@ test("text from a scammer can't become a link in the card, in both languages", (
   }
 });
 
+test("the result says whose email was checked, in both languages", () => {
+  const checked = (sender, locale) => {
+    const addOn = openAddOn({ answer: () => ({ body: JSON.stringify({ sender, score: 0, findings: [] }) }) });
+    addOn.checkEmail(openIn(locale));
+    return addOn;
+  };
+  for (const [locale, words] of [["en", "Checked the email from"], ["he", "נבדק המייל מאת"]]) {
+    assert.ok(checked("dana@example.com", locale).shown.some((text) => text.includes(words) && text.includes("dana@example.com")));
+    assert.ok(!checked("<a href=x>", locale).shows("<a "));
+    assert.ok(!checked("", locale).shows(words)); // no sender was found
+  }
+});
+
 test("the language follows Gmail, and other languages get English", () => {
   for (const [locale, verdict] of [["he", "כנראה פישינג"], ["iw-IL", "כנראה פישינג"], ["en-GB", "Likely phishing"], ["fr", "Likely phishing"], [undefined, "Likely phishing"]]) {
     const addOn = openAddOn({ answer: () => result(80) });
