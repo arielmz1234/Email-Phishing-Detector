@@ -31,6 +31,15 @@ aGVsbG8=
   assert.equal(email.attachments[0].size, 5);
 });
 
+test("finds www addresses without http, once each", async () => {
+  const email = await parseEmail("Go to www.shop.example/sale, (WWW.other.example) or http://www.third.example. www. is not one. www.shop.example/sale");
+  assert.deepEqual(email.links, [
+    { url: "http://www.shop.example/sale", label: "www.shop.example/sale" },
+    { url: "http://WWW.other.example", label: "WWW.other.example" },
+    { url: "http://www.third.example", label: "http://www.third.example" },
+  ]);
+});
+
 test("keeps all the text when there are no headers", async () => {
   const email = await parseEmail("Your account is locked: visit http://192.0.2.7/login.\n\nThanks");
   assert.equal(email.senderAddress, "");

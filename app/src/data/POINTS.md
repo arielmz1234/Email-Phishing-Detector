@@ -66,9 +66,28 @@ These were too rare in the emails, or couldn't be measured there.
 
 "Before" is the version with points by judgment and fewer phrases. The list of known phishing sites isn't counted.
 
+## Version 1.0.7: more brands, looser comparison
+
+The points stayed the same, and the checks behind three signs found more. These are samples, so the numbers differ a little
+from the table above.
+
+| Emails | Suspicious or worse: 1.0.6 | 1.0.7 | Likely phishing: 1.0.6 | 1.0.7 |
+| --- | --- | --- | --- | --- |
+| Phishing, 1,115 from phishing_pot | 41.3% | 47.4% | 19.0% | 26.9% |
+| Phishing, 477 from Nazario 2025 | 45.5% | 53.5% | 18.0% | 24.9% |
+| Normal, 1,500 from mailing lists | 12.7% | 12.5% | 0.3% | 0.3% |
+
+- `false_name` went from 60 to 170 of the 1,115, and `lookalike_sender` from 1 to 62.
+- The normal emails are flagged more than in the test above mainly because these lists include GitHub notifications
+  that were sent from Apache's own address.
+- We also tried the usual sender addresses of 133 real companies. The first try accused 18 of them, so we added their other
+  sites. Now it accuses none.
+- By the formula `false_name` could get 50 points now. It stays at 40, because our normal emails have few senders with
+  a company's name.
+
 ## What we still miss
 
-About half of the phishing emails in the test get under 30 points. We scanned them again with the full check on
+This part was measured with 1.0.6. About half of the phishing emails in the test get under 30 points. We scanned them again with the full check on
 25 December 2026 and looked at why. One email can be in several rows.
 
 | Why | Nazario 2025, 248 missed | phishing_pot 2026, 2,946 missed |

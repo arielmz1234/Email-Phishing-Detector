@@ -1,22 +1,15 @@
 import { domainToUnicode } from "node:url";
 import { parse } from "tldts";
 import BRANDS from "./data/brands.json" with { type: "json" };
-import COMMON_SITES from "./data/commonSites.json" with { type: "json" };
-import REAL_BRAND_SITES from "./data/realBrandSites.json" with { type: "json" };
+import FREE_MAIL from "./data/freeMail.json" with { type: "json" };
+import { brandIn, imitatedBrand, isRealSite, misspelledBrand, withoutDisguise, wordsOf } from "./imitatedBrand.js";
 
-// Honest sites with a brand in their name, like google.co.il: from the 100,000 most popular websites
-// (the Tranco list), without known phishing sites, and checked by hand.
-const REAL_SITES = [...Object.values(BRANDS).flat(), ...COMMON_SITES, ...REAL_BRAND_SITES];
-
-const LOOKALIKES = {
-  0: "o", 1: "l", 3: "e", 5: "s", rn: "m", vv: "w",
-  а: "a", е: "e", о: "o", р: "p", с: "c", і: "i", // Cyrillic letters
-};
-
-// Ordinary words that are one letter away from a brand.
-const NORMAL_WORDS = [
-  "cloud", "gcloud", "mcloud", "pcloud", "qcloud", "scloud", "ucloud", "vcloud", "xcloud",
-  "finance", "telephone", "unwind", "papal",
+// "Claude Martin" is probably a person, and every WordPress site sends its emails as "WordPress".
+const NOT_CLAIMS = ["chase", "claude", "norton", "schwab", "wordpress"];
+// People also choose these as nicknames, like phantom22@gmail.com.
+const NICKNAMES = [
+  "apple", "discord", "exodus", "fortnite", "kraken", "ledger", "minecraft", "nintendo", "phantom",
+  "playstation", "roblox", "slack", "stripe", "uber", "zoom",
 ];
 
 export function checkSender({ senderName, senderAddress, senderCheck }) {
@@ -25,11 +18,14 @@ export function checkSender({ senderName, senderAddress, senderCheck }) {
   const findings = checkForgery(senderAddress, senderCheck);
   // Real domains are at most 253 characters, so anything longer is cut.
   const rawDomain = senderAddress.split("@").at(-1).slice(-253);
-  const domain = domainToUnicode(rawDomain) || rawDomain;
+  // Mailing lists add ".invalid" to some addresses, so that nobody answers them by mistake.
+  const domain = (domainToUnicode(rawDomain) || rawDomain).replace(/\.invalid$/, "");
   const name = senderName.toLowerCase().slice(0, 200);
 
   // Companies write from their own address. These are free ones, like name.onmicrosoft.com.
-  const isShared = domain.endsWith(".onmicrosoft.com") || parse(domain, { allowPrivateDomains: true }).isPrivate;
+  // service.gov.uk is shared too, but only by the government.
+  const { isPrivate, publicSuffix } = parse(domain, { allowPrivateDomains: true });
+  const isShared = domain.endsWith(".onmicrosoft.com") || (isPrivate && !/\.gov(\.|$)/.test("." + publicSuffix));
   if (isShared) {
     findings.push({
       type: "shared_sender",
@@ -39,7 +35,6 @@ export function checkSender({ senderName, senderAddress, senderCheck }) {
   }
 
   const copied = imitatedBrand(domain);
-  const parts = partsOf(domain);
   if (copied) {
     findings.push({
       type: "lookalike_sender",
@@ -47,19 +42,46 @@ export function checkSender({ senderName, senderAddress, senderCheck }) {
       details: [senderAddress, copied],
     });
   }
-  for (const [brand, realDomains] of Object.entries(BRANDS)) {
+
+  const claimed = brandsNamedIn(name);
+  // Anyone can open netflix.help@gmail.com, so there the part before the @ is also only a name.
+  const isFree = isShared || FREE_MAIL.includes(domain);
+  const claimedByAddress = isFree
+    ? brandsNamedIn(senderAddress.slice(0, 200).split("@")[0]).filter((brand) => !NICKNAMES.includes(brand))
+    : [];
+
+  const domainBrand = isShared ? null : brandIn(wordsOf(domain));
+  const isExpected = (brand) =>
+    BRANDS[brand].some((real) => domain === real || domain.endsWith("." + real)) ||
+    domain.endsWith("." + brand) || // only Microsoft has addresses that end with .microsoft
+    (!isShared && isRealSite(domain) && domain.includes(brand)) ||
     // A copy was already reported above, and google.co.il may call itself Google.
-    const isExpected = realDomains.some((real) => isPartOf(domain, real)) || (!isShared && imitates(parts, brand));
-    if (!isExpected && name.split(/[^\p{L}\p{N}]+/u).includes(brand)) {
-      findings.push({
-        type: "false_name",
-        message: `Sender is named "${senderName}" but writes from ${domain}`,
-        details: [senderName, domain],
-      });
-    }
+    brand === domainBrand;
+
+  const isFalse = (brand) => !isExpected(brand);
+  if (claimed.some(isFalse) || claimedByAddress.some(isFalse)) {
+    const shownName = claimed.some(isFalse) ? senderName : senderAddress.split("@")[0];
+    findings.push({
+      type: "false_name",
+      message: `Sender is named "${shownName}" but writes from ${domain}`,
+      details: [shownName, domain],
+    });
   }
 
   return findings;
+}
+
+// The brands in a sender's name: PayPal, PaypaI Support, Bank of America, netfilx.
+function brandsNamedIn(name) {
+  const words = withoutDisguise(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  // Names of up to three words are also joined: "bank of america" -> bankofamerica.
+  const joined = words.flatMap((_, i) => [words.slice(i, i + 2).join(""), words.slice(i, i + 3).join("")]);
+  // bet365 is found as written, and paypal2024 without its digits.
+  const asWritten = [...name.split(/[^\p{L}\p{N}]+/u), ...name.split(/[^\p{L}]+/u)];
+  const all = new Set([...asWritten, ...words, ...joined]);
+
+  const brands = [...[...all].filter((word) => Object.hasOwn(BRANDS, word)), ...words.map(misspelledBrand).filter(Boolean)];
+  return brands.filter((brand) => !NOT_CLAIMS.includes(brand));
 }
 
 function checkForgery(senderAddress, { spf, dkim, dmarc }) {
@@ -81,41 +103,4 @@ function checkForgery(senderAddress, { spf, dkim, dmarc }) {
   }
 
   return [];
-}
-
-// Which brand does this website's name copy, if any?
-export function imitatedBrand(domain) {
-  const parts = partsOf(domain);
-  const brand = Object.keys(BRANDS).find((name) => imitates(parts, name));
-  return brand && !REAL_SITES.some((real) => isPartOf(domain, real)) ? brand : null;
-}
-
-const isPartOf = (domain, real) => domain === real || domain.endsWith("." + real);
-
-// The words in a domain, as written and with imitating letters turned into the real ones.
-function partsOf(domain) {
-  const plain = domain.replace(/rn|vv|[0135аеорсі]/g, (found) => LOOKALIKES[found]);
-  return [...new Set([...domain.split(/[.-]/), ...plain.split(/[.-]/)])];
-}
-
-function imitates(parts, brand) {
-  return parts.some((part) => {
-    if (part === brand) return true;
-    if (NORMAL_WORDS.includes(part)) return false;
-    return brand.length >= 6 && (part.includes(brand) || almostSame(part, brand));
-  });
-}
-
-// True when one letter was changed, added, removed, or swapped with its neighbour.
-function almostSame(a, b) {
-  let i = 0;
-  while (i < a.length && a[i] === b[i]) i++;
-
-  const changed = a.slice(i + 1) === b.slice(i + 1);
-  const added = a.slice(i + 1) === b.slice(i);
-  const removed = a.slice(i) === b.slice(i + 1);
-  const swapped =
-    a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
-
-  return changed || added || removed || swapped;
 }

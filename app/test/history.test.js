@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import pg from "pg";
 import { createHistory } from "../src/history.js";
 
 // These tests need a real PostgreSQL, so they run only when its address is set.
@@ -65,6 +66,17 @@ test("text that PostgreSQL refuses is cleaned, and SQL in an email is only text"
   assert.equal(row.sender, attack);
   assert.equal(row.subject, "ab\uFFFD");
   assert.equal(row.findings[0].message, "cd\uFFFD");
+});
+
+test("PostgreSQL studies few rows, in every column", { skip }, async (t) => {
+  await openHistory(t).list(randomUUID());
+  const database = new pg.Client();
+  await database.connect();
+  t.after(() => database.end());
+  const { rows } = await database.query(
+    "SELECT DISTINCT attstattarget FROM pg_attribute WHERE attrelid = 'scans'::regclass AND attnum > 0 AND NOT attisdropped"
+  );
+  assert.deepEqual(rows, [{ attstattarget: 10 }]);
 });
 
 test("two servers can start at the same moment and share one history", { skip }, async (t) => {

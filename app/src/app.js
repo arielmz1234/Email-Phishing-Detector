@@ -15,6 +15,8 @@ const MAX_EMAIL = 10 * MB;
 // What one server holds at the same time, scanning and waiting together.
 const MAX_OPEN_SCANS = 40;
 const MAX_OPEN_BYTES = 20 * MB;
+// Scanned emails that wait for the database. They're small, because the email itself is already gone.
+const MAX_OPEN_SAVES = 200;
 
 export function createApp(log, history, knownSites) {
   const app = express();
@@ -66,13 +68,18 @@ export function createApp(log, history, knownSites) {
     }
     openScans++;
     openBytes += size;
-    res.on("close", () => {
+    let isOpen = true;
+    req.freePlace = () => {
+      if (!isOpen) return;
+      isOpen = false;
       openScans--;
       openBytes -= size;
-    });
+    };
+    res.on("close", req.freePlace);
     next();
   }
 
+  let openSaves = 0;
   app.post("/scan", limitScans, express.text({ type: () => true, limit: MAX_EMAIL, inflate: false }), async (req, res) => {
     if (!req.body?.trim()) {
       return res.status(400).json({ error: "The email is empty" });
@@ -82,18 +89,26 @@ export function createApp(log, history, knownSites) {
     }
 
     const scanned = await runScan(req.body);
+    // From here only the short result is needed, so a slow database doesn't hold up new emails.
+    req.body = null;
+    req.freePlace();
+
     const { clues, ...scan } = addKnownSiteCheck(scanned, knownSites.find(scanned.clues.sites));
     let result = scan;
 
     // The result matters more than the history, so a database problem doesn't stop the answer.
     let isSaved = false;
+    openSaves++;
     try {
+      if (openSaves > MAX_OPEN_SAVES) throw new Error("too many scans are waiting for the database");
       const visitorId = rememberVisitor(req, res);
       result = addHistoryCheck(scan, await history.findPast(visitorId, scan.sender, clues));
       await history.save(visitorId, result, clues);
       isSaved = true;
     } catch (error) {
       log("error", "history not saved", { requestId: req.id, reason: error.message || error.code });
+    } finally {
+      openSaves--;
     }
 
     log("info", "email scanned", {

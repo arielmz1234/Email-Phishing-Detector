@@ -6,6 +6,9 @@ const MAX_TEXT = 2 * 1024 * 1024;
 
 const HEADER = /^(from|to|subject|date|received|return-path|mime-version):/im;
 
+// Starts with http://, https:// or www., with a name and a dot after the www.
+const WRITTEN_LINK = /(?:https?:\/\/|\bwww\.(?=[^\s.<>"']+\.[^\s.<>"']))[^\s<>"']+/gi;
+
 export async function parseEmail(rawEmail) {
   const email = rawEmail.trim();
   const firstBlock = email.split(/\r?\n\r?\n/)[0];
@@ -63,11 +66,12 @@ function findLinks(html, text) {
 
   const seen = new Set(links.flatMap((link) => [link.url, link.label]));
 
-  for (const match of text.match(/https?:\/\/[^\s<>"']+/gi) ?? []) {
-    const url = removeEndPunctuation(match);
-    if (seen.has(url)) continue;
-    seen.add(url);
-    links.push({ url, label: url });
+  for (const match of text.match(WRITTEN_LINK) ?? []) {
+    const written = removeEndPunctuation(match);
+    if (seen.has(written)) continue;
+    seen.add(written);
+    // Mail apps make www.example.com clickable too, and open it as http://www.example.com.
+    links.push({ url: /^www\./i.test(written) ? "http://" + written : written, label: written });
   }
 
   return links;

@@ -1,5 +1,10 @@
 import pg from "pg";
 
+const COLUMNS = [
+  "id", "visitor_id", "checked_at", "sender", "subject", "score", "verdict", "findings", "is_partial",
+  "fingerprint", "was_phishing", "is_sender_proven", "bad_sites",
+];
+
 // Two servers may start at the same moment, so the lock lets them create the table one at a time.
 const CREATE_TABLE = `
   SELECT pg_advisory_xact_lock(1);
@@ -23,6 +28,13 @@ const CREATE_TABLE = `
   );
 
   CREATE INDEX IF NOT EXISTS scans_by_visitor ON scans (visitor_id, checked_at DESC);
+
+  -- PostgreSQL studies the table again after many new rows, to plan its searches. By default it
+  -- reads 30,000 rows, which held up every scan for up to 31 seconds on our small database.
+  -- Our searches always use the index above, so 3,000 rows (300 x 10) are enough.
+  -- The largest number decides, so every column needs it.
+  ALTER TABLE scans
+    ${COLUMNS.map((name) => `ALTER COLUMN ${name} SET STATISTICS 10`).join(", ")};
 `;
 
 // The address, user and password come from the standard PGHOST, PGUSER, PGPASSWORD... variables.

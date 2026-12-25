@@ -1,6 +1,6 @@
 import { BlockList, isIP } from "node:net";
 import { parse } from "tldts";
-import { imitatedBrand } from "./checkSender.js";
+import { imitatedBrand, withAllParents } from "./imitatedBrand.js";
 import BRANDS from "./data/brands.json" with { type: "json" };
 import SHORT_LINKS from "./data/shortLinks.json" with { type: "json" }; // from Apache SpamAssassin
 
@@ -10,7 +10,7 @@ const RARE_ENDINGS = [
   "gq", "tk", "cf", "ga", "ml", "icu", "sbs", "top", "cyou", "cfd", "click", "buzz", "vip", "xyz", "cam", "zip", "mov",
 ];
 // Without Facebook: honest newsletters often show their own Facebook page.
-const BRAND_SITES = Object.values(BRANDS).flat().filter((site) => !site.startsWith("facebook."));
+const BRAND_SITES = new Set(Object.values(BRANDS).flat().filter((site) => !site.startsWith("facebook.")));
 const SHARED = { allowPrivateDomains: true }; // one.web.app and two.web.app have different owners
 
 // Addresses inside a home or an office, which can't lead to a stranger's website.
@@ -61,7 +61,7 @@ export function checkLinks(links, provenSite = null) {
     const isOwnSite = provenSite && shownHost && sameSite(shownHost, provenSite);
     if (shownHost && !sameSite(shownHost, host) && !isOwnSite) {
       // Newsletters do this too, to count clicks, but rarely with a brand's name.
-      const isBrand = BRAND_SITES.some((site) => sameSite(shownHost, site));
+      const isBrand = withAllParents(shownHost).some((name) => BRAND_SITES.has(name));
       add(isBrand ? "brand_mismatch" : "link_mismatch", `Link shows ${shownHost} but goes to ${host}`, [shownHost, host]);
     }
   }
