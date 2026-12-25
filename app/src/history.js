@@ -35,6 +35,13 @@ const CREATE_TABLE = `
   -- The largest number decides, so every column needs it.
   ALTER TABLE scans
     ${COLUMNS.map((name) => `ALTER COLUMN ${name} SET STATISTICS 10`).join(", ")};
+
+  -- It also tidies the new rows, by default only after the table grew by a fifth. On a big table
+  -- that's a lot of work at once, and froze the database for up to 8 seconds. Little and often is lighter.
+  ALTER TABLE scans SET (
+    autovacuum_vacuum_insert_scale_factor = 0,
+    autovacuum_vacuum_insert_threshold = 5000
+  );
 `;
 
 // The address, user and password come from the standard PGHOST, PGUSER, PGPASSWORD... variables.

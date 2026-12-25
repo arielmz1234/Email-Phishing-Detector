@@ -77,6 +77,12 @@ test("PostgreSQL studies few rows, in every column", { skip }, async (t) => {
     "SELECT DISTINCT attstattarget FROM pg_attribute WHERE attrelid = 'scans'::regclass AND attnum > 0 AND NOT attisdropped"
   );
   assert.deepEqual(rows, [{ attstattarget: 10 }]);
+
+  const table = await database.query("SELECT reloptions FROM pg_class WHERE oid = 'scans'::regclass");
+  assert.deepEqual(table.rows[0].reloptions, [
+    "autovacuum_vacuum_insert_scale_factor=0",
+    "autovacuum_vacuum_insert_threshold=5000",
+  ]);
 });
 
 test("two servers can start at the same moment and share one history", { skip }, async (t) => {

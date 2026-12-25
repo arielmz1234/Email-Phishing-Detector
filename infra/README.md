@@ -33,7 +33,7 @@ AWS sends an email to confirm the address for the alarms. Click the link in it, 
 `app/servers.tf`.
 
 ```
-bash push-image.sh 1.0.7
+bash push-image.sh 1.0.8
 ```
 
 **4. Servers and load balancer.** The last line shows the website's address. New servers need a few
