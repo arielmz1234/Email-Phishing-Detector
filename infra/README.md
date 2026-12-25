@@ -96,6 +96,24 @@ To choose other speeds, add `-e STEPS=14,16,18,20` before `grafana/k6`. Watch it
 Choose a new version, upload it (step 3), change `image_version` in `app/servers.tf`, and run
 `terraform apply` in `app`. New servers start before the old ones stop.
 
+## Pause, and keep the history
+
+Delete the servers and stop the database. Only its disk and a few small things still cost money, about $0.18 a day.
+
+```
+cd app
+terraform destroy
+aws rds stop-db-instance --db-instance-identifier phishing-check
+```
+
+To continue, start the database, wait a few minutes until it's `available`, and run `terraform apply` in `app`. The site gets a new
+address each time. AWS starts a stopped database by itself after 7 days.
+
+```
+aws rds start-db-instance --db-instance-identifier phishing-check
+aws rds describe-db-instances --db-instance-identifier phishing-check --query "DBInstances[0].DBInstanceStatus" --output text
+```
+
 ## Delete everything
 
 The servers first, because they use the network.
