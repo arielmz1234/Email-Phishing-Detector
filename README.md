@@ -27,7 +27,7 @@ It runs on two AWS servers behind a load balancer, saves its history in PostgreS
 | Bonus: performance | [The tests](#4-the-tests-from-16-emails-a-second-to-600) |
 | Bonus: ElastiCache | Not built, and [here is why](#what-i-didnt-build) |
 
-**Contents:** [1. An email's journey](#1-an-emails-journey) · [2. What each step costs](#2-what-each-step-costs) · [3. How long each step takes](#3-how-long-each-step-takes) · [4. The tests](#4-the-tests-from-16-emails-a-second-to-600) · [5. Watching it](#5-watching-it) · [6. The Gmail add-on](#6-the-gmail-add-on) · [7. Open the project](#7-open-the-project-step-by-step) · [8. The choices](#8-the-choices) · [9. Blacklists, points and sources](#9-blacklists-points-and-sources) · [10. Weak points](#10-weak-points-and-what-comes-next)
+**Contents:** [1. An email's journey](#1-an-emails-journey) · [2. What each step costs](#2-what-each-step-costs) · [3. How long each step takes](#3-how-long-each-step-takes) · [4. The tests](#4-the-tests-from-16-emails-a-second-to-600) · [5. Watching it](#5-watching-it) · [6. The Gmail add-on](#6-the-gmail-add-on) · [7. Open the project](#7-open-the-project-step-by-step) · [8. The choices](#8-the-choices) · [9. Blacklists, points and sources](#9-blacklists-points-and-sources) · [10. Weak points](#10-weak-points) · [11. For production](#11-what-id-change-for-production)
 
 ---
 
@@ -321,11 +321,16 @@ Open an email in Gmail, click once, and the result appears beside it. It speaks 
 | --- | --- | --- |
 | It sends the email to the same server as the website | A second detector inside Google | One detector to improve and to test |
 | It can read only the email you opened, and only after your click | "Sign in with Google" and access to the whole mailbox | If our server is ever hacked, nobody's mailbox is behind it |
-| You paste two files into Google Apps Script | One click in Google's store | The store needs Google's review, which can take weeks, and a fixed address |
-| The scores are pictures from our server | Plain text | Google doesn't allow our fonts in its panel, but it allows pictures |
+| You paste two files into Google Apps Script | One click in Google's store | The store needs Google's review and a fixed address of our own |
 
-**To install it,** open the website, choose **Gmail add-on**, and follow the short walkthrough. The Copy buttons already put the site's address in both files.
-After the servers are deleted and created again, the address changes, so copy both files again. For real users I'd buy a domain and publish it in the store.
+**Why isn't it in Google's store?** Mainly because of the site's address:
+
+- **The address isn't ours, and it changes.** CloudFront gives us a new one each time everything is deleted and created again, and it's written inside the add-on's code.
+- **Google asks for an address we own.** An add-on in the store needs a home page [on a domain that belongs to us](https://support.google.com/cloud/answer/13464321). `cloudfront.net` belongs to Amazon.
+- **A new address means a new check.** When the home page's link changes, [Google verifies it again](https://support.google.com/cloud/answer/13464018), and users don't see the change until it's approved. A change only in the code isn't on [the store's list of changes that need a new review](https://developers.google.com/workspace/marketplace/manage-app-listing#trigger-review).
+- **It takes time.** Google [estimates](https://support.google.com/cloud/answer/13463817) about 10 business days for a permission to read emails, and then [several more days](https://developers.google.com/workspace/marketplace/about-app-review) for the store's own review.
+
+**To install it,** open the website, choose **Gmail add-on**, and follow the short walkthrough. The Copy buttons already put the site's address in both files. If the address changed, copy both files again.
 
 ---
 
@@ -507,16 +512,35 @@ None of those emails are in this project. More about each list is in [`SOURCES.m
 
 ---
 
-## 10. Weak points, and what comes next
+## 10. Weak points
 
 | Weak point | What I'd do |
 | --- | --- |
 | One person can send as many emails as they want | A shared counter in ElastiCache, or a rule in AWS WAF |
-| From CloudFront to the load balancer the road is HTTP | A domain of our own, and HTTPS there too |
 | One NAT Gateway. If its zone fails, the site still works, but the other server can't send logs | A NAT in every zone. The setting is ready |
 | Saving to the database is the first thing to run out | More connections, and saving many results together |
-| A standby copy isn't a backup, and AWS keeps backups for only 1 day | Longer backups, and protection from deletion |
 | The app uses the database's main user | A smaller user, only for this table |
+
+---
+
+## 11. What I'd change for production
+
+This project is built for a demo: easy to open, cheap, and easy to delete. For real users I'd change these things:
+
+| Today | In production | Why |
+| --- | --- | --- |
+| CloudFront's free address, which changes | A domain of our own | One link that never changes, for people and for the add-on |
+| HTTPS up to CloudFront, and HTTP from there to the load balancer | A certificate for our domain on the load balancer too | The email is encrypted on the whole road to AWS's load balancer. It needs the domain first |
+| You paste the add-on's code | The add-on approved by Google, in its store | One click to install, and updates arrive by themselves |
+| No privacy policy, and results are kept forever | A page that says what we save, and old results deleted after a fixed time | Google asks for the page, and people should know |
+| A public GitHub repo, so you can read it | A private one, where every change is reviewed | Attackers could read our word lists and points, and write around them |
+| I run the tests, upload the image and run Terraform by hand | GitHub Actions does it after every approved change | Nobody forgets a step |
+| One AWS account for everything | One for testing and one for the real site | A mistake in a test can't hurt real users |
+| Backups for 1 day, and a database that can be deleted | Backups for 30 days, and protection from deletion | The standby copy also copies mistakes, so it isn't a backup |
+| Exactly two servers, as the assignment asks | Automatic scaling, from two and up | More visitors get more servers |
+| Alarms go to my email | Alarms go to a phone, and to whoever is on duty | Nobody reads emails at 3 in the morning |
+
+---
 
 ## What's in each folder
 
