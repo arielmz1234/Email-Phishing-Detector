@@ -8,7 +8,7 @@ It runs on two AWS servers behind a load balancer, saves its history in PostgreS
 **In short**
 
 - **Five checks, one score from 0 to 100:** sender, links, wording, attachments, and what you received before.
-- **It handles 300 small emails a second with every result saved.** The first version I tested stopped at 16, on the same two small servers. [How I got there](#4-the-tests-from-16-emails-a-second-to-600)
+- **It handles 300 small emails a second for 5 minutes with every result saved, and 600 with nearly everyone still getting a score.** The first version I tested stopped at 16, on the same two small servers. [How I got there](#4-the-tests-from-16-emails-a-second-to-600)
 - **Nothing in the email is ever opened or run,** and its text is never saved.
 - **The points come from real emails:** more than 13,000 of them, phishing and honest.
 
