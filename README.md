@@ -145,6 +145,27 @@ And a scan is small work, so why was the CPU full? I kept measuring, and found t
 - **The fix (1.0.7):** PostgreSQL studies 3,000 rows instead of 30,000. And an email gives up its place as soon as its scan ends, so a slow database doesn't block new scans.
 - **The result:** 500 a second for a minute, and nobody was refused.
 
+The order changed, shortened from [`app.js`](app/src/app.js). Before, the place was free only after the answer:
+
+```js
+const scanned = await runScan(req.body);
+await history.findPast(...);              // a slow database stops here
+await history.save(...);                  // or here
+res.json(result);                         // only now the place is free
+```
+
+Now it's free right after the scan:
+
+```js
+const scanned = await runScan(req.body);
+req.body = null;                          // let go of the big email
+req.freePlace();                          // a new email may come in
+
+await history.findPast(...);              // only the small result waits here
+await history.save(...);
+res.json(result);
+```
+
 ### Problem 3: the test said 0% failed, and an alarm didn't agree
 
 - **What I saw:** everyone got a score, but the `history-not-saved` alarm went off. 2,570 of 90,000 results weren't saved.
