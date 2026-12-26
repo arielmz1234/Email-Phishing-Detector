@@ -524,8 +524,7 @@ None of those emails are in this project. More about each list is in [`SOURCES.m
 
 | Weak point | What I'd do |
 | --- | --- |
-| One person can send as many emails as they want | A limit for each visitor, with a rule in AWS WAF |
-| One NAT Gateway. If its zone fails, the site still works, but the other server can't send logs | A NAT in every zone. The setting is ready |
+| One NAT Gateway. If its zone fails, the site still works, but the other server can't send logs | A NAT in every zone |
 | Saving to the database is the first thing to run out | More connections, and saving many results together |
 | The app uses the database's main user | A smaller user, only for this table |
 
@@ -560,4 +559,4 @@ This project is built for a demo: easy to open, cheap, and easy to delete. For r
 | [`gmail-addon`](gmail-addon) | About the add-on, and how its pictures are drawn |
 | [`docs`](docs) | The screenshots, and the pictures on this page |
 
-<sub>Made by Ariel M. Every email in the pictures is made up.</sub>
+<sub>Made by Ariel M.</sub>
