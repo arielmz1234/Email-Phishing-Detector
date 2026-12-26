@@ -438,7 +438,7 @@ Indicators found: 8
 | Link shorteners | 240 | `bit.ly`, `tinyurl.com` |
 | Website endings that are common in scams | 17 | `.top` `.xyz` `.icu` `.click` `.tk` `.zip` |
 | Services where anyone can open a free page | About 3,600, from the [Public Suffix List](https://publicsuffix.org) | `name.web.app`, `name.github.io` |
-| Free email services | 75 | `gmail.com`, `outlook.com` |
+| Free email services. Not a warning sign alone, only when the sender claims to be a company | 75 | "PayPal Support" from a `gmail.com` address |
 | Suspicious phrases | 5 groups of patterns, each covers many sentences | "verify ... your account", "within 24 hours", "חשבונך ... ננעל" |
 
 <details>
