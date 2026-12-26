@@ -1,6 +1,6 @@
 # Screenshots
 
-All taken on 25 December 2026. Every email in them is made up.
+Pictures 1 to 10 are from 25 December 2026, and 11 to 15 from 26 December. Every email in them is made up.
 
 | Picture | What it shows |
 | --- | --- |
@@ -14,5 +14,10 @@ All taken on 25 December 2026. Every email in them is made up.
 | `08-healthy-servers.png` | Two healthy servers in two zones, from the AWS command line |
 | `09-database.png` | The database with its standby copy in another zone, encrypted and not public |
 | `10-alarms.png` | The six alarms |
+| `11-cloudwatch-overview.png` | The CloudWatch dashboard in the AWS Console, after the test that found the limit: 460,000 requests, about 1,060 refused, and the alarm for unsaved scans |
+| `12-cloudwatch-visitors.png` | The same test: requests per minute and response time. The small red bump is the 1,000 a second that broke it |
+| `13-cloudwatch-servers.png` | Healthy servers, CPU (up to about 64%) and memory (about 50%) |
+| `14-cloudwatch-database.png` | The database: CPU up to about 50%, and all 10 connections open |
+| `15-cloudwatch-events-and-logs.png` | What AWS did, the app's errors with their reason, and every line the app writes |
 
-Still missing: the CloudWatch dashboard and the EC2 and load balancer pages in the AWS Console, and the add-on in real Gmail.
+Still missing: the EC2 and load balancer pages in the AWS Console, and the add-on in real Gmail.
