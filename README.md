@@ -437,7 +437,7 @@ Indicators found: 8
 | Companies that scammers copy | 334, with 430 real sites | PayPal, Microsoft, Netflix, banks, delivery companies, Israeli companies |
 | Link shorteners | 240 | `bit.ly`, `tinyurl.com` |
 | Website endings that are common in scams | 17 | `.top` `.xyz` `.icu` `.click` `.tk` `.zip` |
-| Services where anyone can open a free page | Thousands | `name.web.app`, `name.github.io` |
+| Services where anyone can open a free page | About 3,600, from the [Public Suffix List](https://publicsuffix.org) | `name.web.app`, `name.github.io` |
 | Free email services | 75 | `gmail.com`, `outlook.com` |
 | Suspicious phrases | 5 groups of patterns, each covers many sentences | "verify ... your account", "within 24 hours", "חשבונך ... ננעל" |
 
