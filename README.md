@@ -444,7 +444,19 @@ perl -pi -e "s/phishing-check-terraform-5f38c848/$BUCKET/" infra/foundation/main
 
 In an account that never used Auto Scaling, step 7 can fail once with "Access denied". Wait a minute, and run `terraform apply` again.
 
-**When you finish,** delete everything, first `infra/app` and then `infra/foundation`, with `terraform destroy` in each.
+#### Watch it under load
+
+This sends made-up emails to your site, 20 a second for 3 minutes and then 50. Run it from the project's main folder, in PowerShell on Windows, with your site's address:
+
+```
+docker run -it --rm -v "${PWD}/load-test:/project/load-test:ro" -v "${PWD}/app/samples:/project/app/samples:ro" -e SITE=https://YOUR-ADDRESS.cloudfront.net -e STEPS=20,50 -e SECONDS=180 grafana/k6:2.4.0 run /project/load-test/scans.js
+```
+
+Keep the dashboard open, and show the last 30 minutes. The numbers arrive a minute or two late. `Ctrl+C` stops the test.
+
+#### When you finish
+
+Delete everything, first `infra/app` and then `infra/foundation`, with `terraform destroy` in each.
 The details, and how to pause and keep the history, are in [`infra/README.md`](infra/README.md).
 
 ### On your computer
