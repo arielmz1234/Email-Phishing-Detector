@@ -350,17 +350,18 @@ Then choose: [on AWS](#on-aws), the full project, or [on your computer](#on-your
 This creates the real site: two servers, the load balancer, the database and the monitoring. It costs about $4 a day while it's on.
 
 You need [Terraform](https://developer.hashicorp.com/terraform/install), the [AWS CLI](https://aws.amazon.com/cli/), Docker, and Git Bash on Windows.
-In a new AWS account, first follow [First time in a new AWS account](infra/README.md#first-time-in-a-new-aws-account): Terraform needs a place for its notes, and an address for the alarm emails.
+In a new AWS account, first follow [First time in a new AWS account](infra/README.md#first-time-in-a-new-aws-account): Terraform needs a place of your own for its notes.
 
-| Step | Run | Time |
+| Step | Run | Good to know |
 | --- | --- | --- |
 | 1. Sign in | `aws login` | The browser opens |
-| 2. Network and database | In `infra/foundation`: `terraform init`, then `terraform apply` | About 20 minutes, once |
-| 3. Confirm the alarm emails | Click the link in the email from AWS | |
-| 4. Upload the app | In `infra`: `bash push-image.sh 1.0.8` | A few minutes |
-| 5. Servers, load balancer, monitoring | In `infra/app`: `terraform init`, then `terraform apply` | A few minutes |
-| 6. Open the site, and choose [`phishing.eml`](app/samples/phishing.eml). It should get 100 | `terraform output -raw website` | New servers need a few minutes to start |
-| 7. Open the dashboard | `terraform output -raw dashboard` | Numbers appear after a minute or two |
+| 2. Choose who gets the alarm emails | Create `infra/foundation/terraform.tfvars` with one line: `alert_email = "you@example.com"` | It stays out of Git. Without it, Terraform asks for the address |
+| 3. Network and database | In `infra/foundation`: `terraform init`, then `terraform apply` | About 20 minutes, once |
+| 4. Agree to get the alarm emails | Click the link in the email that AWS sent you | Without the click, no alarm emails arrive |
+| 5. Upload the app | In `infra`: `bash push-image.sh 1.0.8` | A few minutes |
+| 6. Servers, load balancer, monitoring | In `infra/app`: `terraform init`, then `terraform apply` | A few minutes |
+| 7. Open the site, and choose [`phishing.eml`](app/samples/phishing.eml). It should get 100 | `terraform output -raw website` | New servers need a few minutes to start |
+| 8. Open the dashboard | `terraform output -raw dashboard` | Numbers appear after a minute or two |
 
 **When you finish,** delete everything, first `infra/app` and then `infra/foundation`, with `terraform destroy` in each.
 The details, and how to pause and keep the history, are in [`infra/README.md`](infra/README.md).
