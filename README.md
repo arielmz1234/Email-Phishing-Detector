@@ -249,7 +249,7 @@ All the connections were busy while the database's CPU was only at about 50%, so
 - **Why?** More connections don't add power to the database, only more work for the same small machine.
 - **What I'd try next:** saving many results in one command, so the database has less to do.
 
-<details>
+<details open>
 <summary><b>How the test works, and with which emails</b></summary>
 
 - **The tool** is [k6](https://k6.io), running in Docker on my home computer, against the real site: CloudFront, load balancer, servers and database.
@@ -331,7 +331,7 @@ Grafana has **no public address**. You reach it through a private tunnel, which 
 3. Open <http://localhost:3001>.
 4. Press Ctrl+C in the window to close the tunnel.
 
-<details>
+<details open>
 <summary><b>See the Grafana dashboard</b></summary>
 
 ![Grafana during a load test: 211,596 requests, none failed, and the alarm that showed that some results weren't saved](docs/screenshots/06-grafana-load-test.png)
@@ -472,7 +472,7 @@ Indicators found: 8
 | Free email services. Not a warning sign alone, only when the sender claims to be a company | 75 | "PayPal Support" from a `gmail.com` address |
 | Suspicious phrases | 5 groups of patterns, each covers many sentences | "verify ... your account", "within 24 hours", "חשבונך ... ננעל" |
 
-<details>
+<details open>
 <summary><b>All the dangerous file types and website endings</b></summary>
 
 | Kind | Endings | Points |
