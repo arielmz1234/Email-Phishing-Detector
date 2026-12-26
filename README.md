@@ -40,9 +40,9 @@ It runs on two AWS servers behind a load balancer, saves its history in PostgreS
 | Step | What happens | Why |
 | --- | --- | --- |
 | **1. It arrives** | It takes one of 40 places on the server. All of them together may hold 20 MB, and one email 10 MB. When it's full, the visitor gets "We're very busy right now" | Emails wait in memory. A quick "no" is better than a server that falls for everyone |
-| **2. Is it text?** | The content is checked, not the file's name. A PDF, picture or zip is refused | A file's name can lie |
+| **2. Is it text?** | The website checks the file's name, and the server checks what's inside. A PDF, picture or zip is refused | A name can lie, and anyone can skip the website and send a file straight to the server |
 | **3. It gets a worker** | Two workers (threads) start together with the app and wait for emails. Each scans one email at a time, with at most 5 seconds and 200 MB | No time is lost on starting a worker, and an email built to keep us busy can't freeze the server |
-| **4. Read it** | [`postal-mime`](https://github.com/postalsys/postal-mime) splits it into sender, subject, text and attachments. Links are collected from the HTML and from the text, including `www.` ones | Every check needs different parts |
+| **4. Read it** | [`postal-mime`](https://github.com/postalsys/postal-mime) splits it into sender, subject, text and attachments. Links are collected from the HTML and from the text (http, https, www) | Every check needs different parts |
 | **5. Sender** | Did the mail provider confirm the sender (SPF, DKIM, DMARC)? Does the address copy a company, like `paypa1`? Does "Netflix" write from Gmail? | Anyone can write any name in "From" |
 | **6. Links** | Where does each one really go? A number instead of a name, a copied name, a hidden address, a shortener, a different site than the one shown. Compared with [our own lists](#what-we-look-for): 334 companies, 240 shorteners, 17 risky endings and free page services | We never open a link. Its address is enough |
 | **7. Wording** | Pressure, threats, requests for private details, prizes and "dear customer" | In English and Hebrew, and partly in German, French, Spanish and Portuguese |
