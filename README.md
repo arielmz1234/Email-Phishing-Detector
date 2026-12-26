@@ -402,7 +402,7 @@ Then choose: [on AWS](#on-aws), the full project, or [on your computer](#on-your
 
 ### On AWS
 
-This creates the real site: two servers, the load balancer, the database and the monitoring. It costs about $4 a day while it's on.
+This creates the real site: two servers, the load balancer, the database and the monitoring. It costs about $5 a day while it's on.
 
 You need [Terraform](https://developer.hashicorp.com/terraform/install), the [AWS CLI](https://aws.amazon.com/cli/), Docker, and Git Bash on Windows.
 
