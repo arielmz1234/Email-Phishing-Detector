@@ -17,6 +17,10 @@ const server = createApp(log, history, knownSites).listen(port, () => {
 // The load balancer reuses connections for 60 seconds, so they have to stay open longer than that.
 server.keepAliveTimeout = 65_000;
 
+// Stops an upload that takes over a minute, so it can't keep its place. Node checks every 30 seconds,
+// so in practice it's up to 90.
+server.requestTimeout = 60_000;
+
 // Docker sends SIGTERM before it stops the app. Finish the open requests first.
 process.on("SIGTERM", () => {
   log("info", "server stopping");

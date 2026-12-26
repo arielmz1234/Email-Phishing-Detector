@@ -137,6 +137,21 @@ In the four runs at 700, a pause is a moment when a simple question to the datab
 - **Between the pauses,** about 6 in 10 busy connections were waiting for their result to be written to the disk.
 - **Not proved:** why the operating system gets so busy. We wanted to try a database with double the memory, but AWS's free plan doesn't allow it.
 
+## Slow uploads, version 1.0.9
+
+An upload can promise 10 MB and send almost nothing. We opened four like that on one server, and then sent 30 small emails.
+Measured on 26 December 2026 in Docker on a normal computer, with 700 MB of memory and one processor.
+
+| | 1.0.8 | 1.0.9 |
+| --- | --- | --- |
+| Counts towards the 20 MB | The promised size | Only what arrived |
+| Small emails that got a score | 0 of 30 | 30 of 30 |
+| Small emails a second, without slow uploads (three runs) | 682 to 784 | 692 to 743 |
+
+- A slow upload was stopped after 88 seconds.
+- With 60 emails of 9 MB at once, 6 got a score and 54 were refused. The memory reached 289 MB at most.
+- Many slow uploads together can still take all 40 places. A limit for each visitor would solve that.
+
 ## Where the time goes
 
 Measured with 1.0.8 on a normal computer (Ryzen 5 5600X), the middle value of many scans. The small AWS servers are slower.

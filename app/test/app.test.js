@@ -1,6 +1,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { connect } from "node:net";
 import { createApp } from "../src/app.js";
 import { runScan, TooComplexError } from "../src/runScan.js";
 
@@ -202,6 +203,16 @@ test("a crowd gets answers or a busy message, and then everything is back to nor
   assert.ok(count(200) >= 40);
   assert.equal(count(200) + count(503), 60);
   assert.equal((await scan(email)).status, 200);
+});
+
+test("slow uploads of big emails don't stop other people", async (t) => {
+  for (let i = 0; i < 5; i++) {
+    const socket = connect(server.address().port);
+    t.after(() => socket.destroy());
+    const start = "POST /scan HTTP/1.1\r\nHost: localhost\r\nContent-Length: 10000000\r\n\r\nHi";
+    await new Promise((resolve) => socket.write(start, resolve));
+  }
+  assert.equal((await scan("hello")).status, 200);
 });
 
 test("a compressed request is refused, because a small one can hide a huge email", async () => {
