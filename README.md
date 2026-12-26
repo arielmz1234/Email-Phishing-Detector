@@ -27,7 +27,7 @@ It runs on two AWS servers behind a load balancer, saves its history in PostgreS
 | Bonus: performance | [The tests](#4-the-tests-from-16-emails-a-second-to-600) |
 | Bonus: ElastiCache | Not built, and [here is why](#what-i-didnt-build) |
 
-**Contents:** [1. An email's journey](#1-an-emails-journey) · [2. What each step costs](#2-what-each-step-costs) · [3. How long each step takes](#3-how-long-each-step-takes) · [4. The tests](#4-the-tests-from-16-emails-a-second-to-600) · [5. Watching it](#5-watching-it) · [6. The Gmail add-on](#6-the-gmail-add-on) · [7. Open the project](#7-open-the-project-step-by-step) · [8. The choices](#8-the-choices) · [9. Blacklists, points and sources](#9-blacklists-points-and-sources) · [10. Weak points](#10-weak-points) · [11. For production](#11-what-id-change-for-production)
+**Contents:** [1. An email's journey](#1-an-emails-journey) · [2. What each step costs](#2-what-each-step-costs) · [3. How long each step takes](#3-how-long-each-step-takes) · [4. The tests](#4-the-tests-from-16-emails-a-second-to-600) · [5. Watching it](#5-watching-it) · [6. The Gmail add-on](#6-the-gmail-add-on) · [7. Open the project](#7-open-the-project-step-by-step) · [8. The choices](#8-the-choices) · [9. Blacklists, points and sources](#9-blacklists-points-and-sources) · [10. Weak points and production](#10-weak-points-and-what-id-change-for-production)
 
 ---
 
@@ -84,21 +84,20 @@ It runs on two AWS servers behind a load balancer, saves its history in PostgreS
 
 ![A day costs 4.04 dollars: NAT Gateway 1.22, database 0.96, load balancer 0.81, two app servers 0.52, Grafana 0.26, CPU and memory numbers 0.18, disks and alarms 0.09](docs/images/cost.png)
 
-Most of the money is for things that are simply **on**. What an email adds depends mainly on its **size**, so here is what each stop handles for one email, and what a million of them cost:
+Most of the money is for things that are simply **on**. What an email adds depends mainly on its **size**, so this is for small ones:
 
-| Stop on the road | Data for one email | A day, just for being on | A million small emails |
-| --- | --- | --- | --- |
-| CloudFront | 12 KB, the whole email | $0 | $0.22 |
-| Load balancer, with its two addresses | 14 KB, the email and the answer | $0.81 | $0.11 |
-| The scan itself, on two servers | 12 KB, only in memory | $0.52 | Up to $0.04 for extra CPU |
-| Database, two copies | Up to 1.8 KB, only the result | $0.96 | Up to $0.43 for each month we keep them |
-| Logs in CloudWatch | 0.5 KB, never the email's text | $0 | $0.29 |
-| The way out (NAT), mostly for those logs | 0.7 KB | $1.22 | $0.03 |
+| Stop on the road | A day, just for being on | A million small emails |
+| --- | --- | --- |
+| CloudFront | $0 | $0.22 |
+| Load balancer, with its two addresses | $0.81 | $0.11 |
+| The scan itself, on two servers | $0.52 | Up to $0.04 for extra CPU |
+| Database, two copies | $0.96 | Up to $0.43 for each month we keep them |
+| Logs in CloudWatch | $0 | $0.29 |
+| The way out (NAT), mostly for those logs | $1.22 | $0.03 |
 
 **Where these numbers come from:** I measured the sizes in a test with 460,000 small emails, and multiplied them by AWS's prices for Stockholm. 9 in 10 emails were 0.6 KB, and 1 in 10 was about 100 KB, so about 11 KB on average.
 
 - **A million small emails cost about $1.30** at 300 a second. That includes about $0.16 for the hour that everything is on, and one month of keeping the results.
-- **Bigger emails cost more in only two places,** because only CloudFront and the load balancer carry the whole email. For a million emails of 1 MB, they'd be about $20 and $8. I worked that out from the prices and didn't test it.
 - **It would pass the $100 budget if it stayed on for a whole month** (about $123). So the project is split in two: I delete the expensive part when I finish, and the history stays.
 - **Paused, it costs about $0.18 a day.**
 
@@ -326,7 +325,6 @@ Open an email in Gmail, click once, and the result appears beside it. It speaks 
 **Why isn't it in Google's store?** Mainly because of the site's address:
 
 - **The address isn't ours, and it changes.** CloudFront gives us a new one each time everything is deleted and created again, and it's written inside the add-on's code.
-- **Google asks for an address we own.** An add-on in the store needs a home page [on a domain that belongs to us](https://support.google.com/cloud/answer/13464321). `cloudfront.net` belongs to Amazon.
 - **A new address means a new check.** When the home page's link changes, [Google verifies it again](https://support.google.com/cloud/answer/13464018), and users don't see the change until it's approved. A change only in the code isn't on [the store's list of changes that need a new review](https://developers.google.com/workspace/marketplace/manage-app-listing#trigger-review).
 - **It takes time.** Google [estimates](https://support.google.com/cloud/answer/13463817) about 10 business days for a permission to read emails, and then [several more days](https://developers.google.com/workspace/marketplace/about-app-review) for the store's own review.
 
@@ -520,22 +518,15 @@ None of those emails are in this project. More about each list is in [`SOURCES.m
 
 ---
 
-## 10. Weak points
-
-| Weak point | What I'd do |
-| --- | --- |
-| One NAT Gateway. If its zone fails, the site still works, but the other server can't send logs | A NAT in every zone |
-| Saving to the database is the first thing to run out | More connections, and saving many results together |
-| The app uses the database's main user | A smaller user, only for this table |
-
----
-
-## 11. What I'd change for production
+## 10. Weak points, and what I'd change for production
 
 This project is built for a demo: easy to open, cheap, and easy to delete. For real users I'd change these things:
 
 | Today | In production | Why |
 | --- | --- | --- |
+| Up to 5 database connections from each server, and results saved one by one | More connections, and saving many results together | In the load tests, saving was the first thing that couldn't keep up |
+| One NAT Gateway | A NAT in every zone | If its zone fails, the site still works, but the other server can't send logs |
+| The app uses the database's main user | A smaller user, only for this table | If the app is hacked, less can be damaged |
 | CloudFront's free address, which changes | A domain of our own | One link that never changes, for people and for the add-on |
 | HTTPS up to CloudFront, and HTTP from there to the load balancer | A certificate for our domain on the load balancer too | The email is encrypted on the whole road to AWS's load balancer. It needs the domain first |
 | You paste the add-on's code | The add-on approved by Google, in its store | One click to install, and updates arrive by themselves |
