@@ -405,11 +405,12 @@ Indicators found: 8
 
 | Choice | Instead of | Why |
 | --- | --- | --- |
-| Node.js and Express | Python with Flask or FastAPI | A small app, in the language I know best |
+| Node.js and Express | Python with Flask or FastAPI | A small app, in the language I know better (both would work the same) |
 | A Docker image | Installing on each server | Both servers run exactly what I tested |
 | Auto Scaling Group with exactly two servers | Two servers by hand | A broken server is replaced while I sleep |
 | Private servers with one NAT Gateway | Public servers, or a NAT in every zone | Nobody can reach the servers directly. A second NAT costs about $37 a month, and it's one setting |
-| PostgreSQL on RDS, with a standby copy | MySQL, or a single copy | The history survives when a zone fails |
+| PostgreSQL on RDS | MySQL on RDS | It's comfortable for saving a list of warning signs that changes from email to email (both would work the same) |
+| A standby copy of the database | A single copy | The history survives when a zone fails |
 | CloudFront for HTTPS | A certificate on the load balancer | A free `https://` address without buying a domain |
 | IAM roles, Secrets Manager, Session Manager | Keys, passwords in files, SSH | No secret to leak, and no open door |
 | CloudWatch, with Grafana as an extra | Datadog | AWS already collects everything, and there's no other account |
