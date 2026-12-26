@@ -224,7 +224,6 @@ On the left, the green hills are the one-minute tests up to 800 a second, then 5
 - **The emails are made up.** 9 in 10 are [`phishing.eml`](app/samples/phishing.eml) (0.6 KB). 1 in 10 is [`normal.eml`](app/samples/normal.eml) with harmless text added, up to about 100 KB.
 - **New emails keep coming at the same speed, even when the site is slow,** as in real life. If the test waited for each answer, a slow site would get less work and look better than it is.
 - **It stops by itself** when 5% fail, or when the slowest 5% take over 2 seconds. The first third of each step isn't judged.
-- **With bigger emails the limit is lower.** With 1 MB attachments, 6 a second worked. My home internet can't send more, so I don't know that limit.
 
 The script is [`load-test/scans.js`](load-test/scans.js), and every run, including the failed ones, is in [`load-test/RESULTS.md`](load-test/RESULTS.md).
 </details>
