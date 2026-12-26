@@ -80,7 +80,7 @@ It runs on two AWS servers behind a load balancer, saves its history in PostgreS
 - **No history.** The app couldn't get the password for new database connections. People would still get a score, but it wouldn't be saved.
 - **No logs,** exactly when I need them most.
 
-With one in each zone, the zone that's left has everything it needs. The second one costs about $1.22 a day while the project is on.
+With one in each zone, the zone that's left has everything it needs. [I tested it](#what-happens-when-something-breaks) by cutting off zone a. The second one costs about $1.22 a day while the project is on.
 
 ![Two app servers in two zones, and Grafana's server](docs/screenshots/16-ec2-servers.png)
 
@@ -245,6 +245,19 @@ I first suspected PostgreSQL's housekeeping, so I turned it off and on during th
 
 This explains the results that weren't saved. The emails refused at 1,000 are a separate problem. I suspect the main part of our app, which receives every request alone, but I haven't proved it.
 
+#### A big history makes it slower
+
+My tests filled the history with 2.7 million results, almost 5 GB, and the same test got slower. So I compared that full history with one that started empty, in turns and on the same evening. Each round was 600, 700 and 800 emails a second, a minute each:
+
+| | Full history | New history |
+| --- | --- | --- |
+| Results not saved, in each round | 8.9%, 4.8% | **2.3%, 1.5%** |
+| Did it finish? | No, both rounds stopped at 700, because the slowest answers took over 2 seconds | Yes, both rounds |
+| 300 a second for 5 minutes | 1.9% weren't saved | **All 87,001 were saved.** By then it had about 250,000 results |
+
+- **So the numbers in this chapter are for a small history.** With millions of results it slows down earlier, but almost everyone still gets a score.
+- **For real users, I'd delete old results after a fixed time.** It's good for privacy, and it keeps the site fast.
+
 #### I tried 10 connections, and went back to 5
 
 All the connections were busy while the database's CPU was only at about 50%, so more connections looked like the next fix. I tested it on the same evening, on the same database. Each round was 600, 700 and 800 emails a second, a minute each:
@@ -278,6 +291,7 @@ I broke things on purpose, on the real site:
 | --- | --- | --- |
 | Stopped the app on one server | 3 of 230 page loads failed, in the first 10 seconds | The load balancer stopped using it. AWS had a new server ready about 5 minutes after the crash |
 | Switched the database to its standby copy, at 60 emails a second | Nobody was refused. Answers took about 3 seconds, and 480 of 3,359 weren't saved | By itself, after 22 seconds |
+| Cut off zone a's way out, and then replaced the server in each zone | Everyone got a score. While only zone a's server was left, answers took 3 seconds and weren't saved | Zone b's new server was ready after 2 minutes, and saving worked again. Zone a's new server couldn't start |
 | Released a new version during traffic | Nothing. All 606 requests worked | New servers start before the old ones stop |
 
 ---
@@ -626,7 +640,7 @@ This project is built for a demo: easy to open, cheap, and easy to delete. For r
 | CloudFront's free address, which changes | A domain of our own | One link that never changes, for people and for the add-on |
 | HTTPS up to CloudFront, and HTTP from there to the load balancer | A certificate for our domain on the load balancer too | The email is encrypted on the whole road to the load balancer |
 | You paste the add-on's code | The add-on approved by Google, in its store | One click to install, and updates arrive by themselves |
-| No privacy policy, and results are kept forever | A page that says what we save, and old results deleted after a fixed time | Google asks for the page, and people should know |
+| No privacy policy, and results are kept forever | A page that says what we save, and old results deleted after a fixed time | Google asks for the page, and people should know. And [a big history makes the site slower](#a-big-history-makes-it-slower) |
 | A public GitHub repo, so you can read it | A private one, where every change is reviewed | Attackers could read our word lists and points, and write around them |
 | I run the tests, upload the image and run Terraform by hand | GitHub Actions does it after every approved change | Nobody forgets a step |
 | One AWS account for everything | One for testing and one for the real site | A mistake in a test can't hurt real users |

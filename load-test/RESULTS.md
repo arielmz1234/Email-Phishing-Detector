@@ -137,6 +137,44 @@ In the four runs at 700, a pause is a moment when a simple question to the datab
 - **Between the pauses,** about 6 in 10 busy connections were waiting for their result to be written to the disk.
 - **Not proved:** why the operating system gets so busy. We wanted to try a database with double the memory, but AWS's free plan doesn't allow it.
 
+## Version 1.0.9, and a bigger history
+
+Tested on AWS on 26 December 2026, in the evening. The history already had about 2.5 million rows from all the earlier tests.
+
+| Version | History | Emails a second | 95% faster than | No score | Not saved |
+| --- | --- | --- | --- | --- | --- |
+| 1.0.9 | Full | 600, stopped after half a minute | 2,462 ms | 0 | 7% |
+| 1.0.9 | Full | 600, 700, 800, a minute each | 655 to 719 ms | up to 1.2% | 9.1% |
+| 1.0.9 | Full | 600, stopped after half a minute | 2,330 ms | 0 | 11% |
+| 1.0.9 | Full | 300 for 5 minutes | 902 ms | 0 | 1.9% |
+| 1.0.8 | Full | 600, stopped after half a minute | 3,180 ms | 0 | 27% |
+| 1.0.8 | Full | 300, stopped after 2 minutes | 3,233 ms | 0 | 2.1% |
+| 1.0.8 | Full | 600, 700, 800, a minute each | 558 to 1,118 ms | up to 0.8% | 10.1% |
+
+**The versions are about the same.** Both were slower than earlier that day, so we compared the full history with an empty one. A temporary version
+of 1.0.9, which isn't in this project, used each of them in turns:
+
+| Round | History | Emails a second | 95% faster than | Not saved |
+| --- | --- | --- | --- | --- |
+| 1 | Full, 2.7 million rows | 600, 700 (stopped after half a minute) | 322, 2,409 ms | 8.9% |
+| 2 | Empty | 600, 700, 800 | 259, 302, 523 ms | 2.3% |
+| 3 | Full | 600, 700 (stopped after half a minute) | 550, 2,484 ms | 4.8% |
+| 4 | Empty at the start of round 2 | 600, 700, 800 | 281, 380, 374 ms | 1.5% |
+| 5 | The same small one | 300 for almost 5 minutes | 141 ms | 0 of 87,001 |
+
+- **A big history makes saving slower.** The full table took 4.7 GB and its indexes 194 MB, and PostgreSQL keeps about 185 MB of pages in memory.
+- **Not proved:** we think each new result has to find its place in an index that no longer fits in that memory, because every email in the test comes from a new visitor.
+- **What would solve it:** deleting old results after a fixed time.
+
+**One zone without a way out.** We deleted zone a's route to its NAT Gateway, and replaced one server at a time:
+
+| Step | New server | Scans in the meantime |
+| --- | --- | --- |
+| Replaced zone b's server, so only zone a's was left | Healthy after 121 seconds | 11 of 11 got a score after about 3 seconds, and none was saved |
+| Replaced zone a's server, so only zone b's was left | Still not healthy after 331 seconds, when we stopped waiting | 37 of 37 got a score and were saved |
+
+**Slow uploads on the real site:** with 4 and then 20 of them open, 40 of 40 normal emails got a score both times.
+
 ## Slow uploads, version 1.0.9
 
 An upload can promise 10 MB and send almost nothing. We opened four like that on one server, and then sent 30 small emails.
@@ -229,5 +267,6 @@ test changes it very quickly. The same work took 0.15 seconds on a normal comput
 
 ## Ideas, not done yet
 
+- Deleting old results after a fixed time, so the history stays small and fast.
 - A limit for each visitor, so one person can't fill all the places.
 - A bigger database machine, because the small one is what limits the site.
