@@ -238,8 +238,6 @@ I broke things on purpose, on the real site:
 | Switched the database to its standby copy, at 60 emails a second | Nobody was refused. Answers took about 3 seconds, and 480 of 3,359 weren't saved | By itself, after 22 seconds |
 | Released a new version during traffic | Nothing. All 606 requests worked | New servers start before the old ones stop |
 
-There are also 174 automatic tests. They check the detector, the server, the history and the add-on.
-
 ---
 
 ## 5. Watching it
