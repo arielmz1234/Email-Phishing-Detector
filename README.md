@@ -419,7 +419,7 @@ You need all four programs from [the list](#what-to-install).
 
 | Step | Run | Good to know |
 | --- | --- | --- |
-| 1. Sign in | `aws login` | The browser opens. If it asks for a region, type `eu-north-1` |
+| 1. Sign in | `aws login --region eu-north-1` | First open the AWS Console in your default browser. Then this command lets you choose that session. If it asks for a region, press Enter |
 | 2. Make your own bucket | The [commands below](#step-2-your-own-bucket) | Once, in every AWS account except mine. Without it, step 4 fails |
 | 3. Choose who gets the alarm emails | Create `infra/foundation/terraform.tfvars` with one line: `alert_email = "you@example.com"` | It stays out of Git. Without it, Terraform asks for the address |
 | 4. Network and database | In `infra/foundation`: `terraform init`, then `terraform apply` | About 20 minutes, once |

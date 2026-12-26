@@ -12,10 +12,10 @@ Everything runs in `eu-north-1` (Stockholm) and is split into two Terraform proj
 Needs [Terraform](https://developer.hashicorp.com/terraform/install), the
 [AWS CLI](https://aws.amazon.com/cli/), Docker, and Git Bash on Windows.
 
-**1. Sign in.** The browser opens. The access is temporary, up to 12 hours.
+**1. Sign in.** First open the AWS Console in your default browser, and then choose that session. The access is temporary, up to 12 hours.
 
 ```
-aws login
+aws login --region eu-north-1
 ```
 
 In any other AWS account than the original one, first follow
