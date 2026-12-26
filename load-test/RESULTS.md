@@ -21,7 +21,7 @@ Tested on 25 December 2026. The history had about 140,000 rows at the start and 
 | 300 | 5 minutes | 1.0.7 with the new setting of 1.0.8 | 147 ms | 0 | **0 of 90,001** |
 
 With 1.0.6 and 100,000 rows, 100 a second stopped after 68 seconds with 6.3% refused.
-The servers' CPU reached about 40% at most. We didn't go above 500, because then we'd be testing the home internet connection.
+The servers' CPU reached about 40% at most. The next day we went higher, until it broke.
 
 **What changed in 1.0.7**
 
@@ -50,6 +50,40 @@ In the last test, the load test stopped by itself after a minute, because answer
 after the switch started, and the history worked again without anyone touching the app.
 
 Memory stayed safe too: 60 very big emails at once used 407 of the 700 MB.
+
+## Finding the limit, version 1.0.8
+
+Tested on 26 December 2026, still from one home computer. It had no trouble sending 800 a second.
+
+| Scans per second | How long | 95% faster than | Refused | Scored, but not saved in the history | CPU |
+| --- | --- | --- | --- | --- | --- |
+| 600 | 1 minute | 153 ms | 0 | 0 | about 40% |
+| 700 | 1 minute | 503 ms | 29 | 3,719 of 42,000 (9%) | about 57% |
+| 800 | 1 minute | 382 ms | 0 | 1,167 of 48,000 (2%) | about 64% |
+| **1,000** | stopped after 16 seconds | 1,231 ms | **1,027 of 15,395 (7%)** | 2,155 | not a full minute |
+| 400 | 5 minutes | 252 ms | 0 | 602 of 119,931 (0.5%) | about 36% |
+| 600 | 5 minutes | 359 ms | 5 | 3,569 of 180,001 (2%) | about 51% |
+
+**So there are three limits, for small emails like the test's:**
+
+| What you ask for | The limit |
+| --- | --- |
+| Every scan is also saved, for 5 minutes | 300 a second |
+| Nearly everyone gets a score, for 5 minutes | 600 a second |
+| It breaks | Between 800 and 1,000 a second |
+
+**What ran out first: saving to the database.** Every unsaved scan had the same reason, "too many scans are waiting for the database". They
+came in short bursts of a second or two. In the 5-minute run at 600, most bursts were about 15 seconds apart or a multiple of it. PostgreSQL's
+housekeeping also wakes up every 15 seconds by default, so it's the main suspect, but we didn't prove it. The database's own CPU was at most 49%.
+
+At 1,000 a second, half of the answers took over 339 ms inside our server, and usually it's 9 ms. We didn't find out whether the 5 database
+connections or the servers' CPU ran out first.
+
+**How exact is this?** The servers' logs had 1 to 2% fewer lines than the emails we sent, so the unsaved numbers can be a little higher.
+
+**With 1 MB attachments:** 6 a second worked, 95% under 248 ms. That's about as fast as the home connection could send them, so the site's limit is higher and unknown.
+
+**What we'd try next:** more than 5 database connections for each server, and saving many results together in one command.
 
 ## Where the time goes
 
