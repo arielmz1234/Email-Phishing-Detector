@@ -420,7 +420,7 @@ Indicators found: 8
 
 | Idea | Why not |
 | --- | --- |
-| **ElastiCache** | A cache helps when the same thing is read again and again. Our slow part was **saving**, and a cache doesn't save for us. I'd use it for one shared counter that limits each visitor |
+| **ElastiCache** | A cache helps when the same thing is read again and again. Our slow part was **saving**, and a cache doesn't save for us. |
 | **Automatic scaling** | I built it and it worked: a third server helped after about 5 minutes. I took it out, because the assignment asks for two servers, and the problem was in our code |
 | **Kubernetes** | $73 a month before the first server, for one app |
 | **Our own domain** | CloudFront's address is free. The price is that the address changes when everything is created again |
@@ -525,7 +525,7 @@ None of those emails are in this project. More about each list is in [`SOURCES.m
 
 | Weak point | What I'd do |
 | --- | --- |
-| One person can send as many emails as they want | A shared counter in ElastiCache, or a rule in AWS WAF |
+| One person can send as many emails as they want | A limit for each visitor, with a rule in AWS WAF |
 | One NAT Gateway. If its zone fails, the site still works, but the other server can't send logs | A NAT in every zone. The setting is ready |
 | Saving to the database is the first thing to run out | More connections, and saving many results together |
 | The app uses the database's main user | A smaller user, only for this table |
