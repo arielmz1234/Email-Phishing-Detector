@@ -214,7 +214,7 @@ The same test in CloudWatch:
 On the left, the green hills are the one-minute tests up to 800 a second, then 5 minutes at 600, and 5 minutes at 400. The **small red bump** after the first hill is the 1,000: people who were refused. On the right, the answers were slowest at that same moment.
 
 - **Why did 700 do worse than 800?** The database slows down in short bursts, and in that minute more emails arrived during one. I repeated both four times, and each of them was the worse one twice.
-- **Would more database connections help?** I tried, and it got worse. See the next part.
+- **Would more database connections help?** I tried, and it got worse. The test is [below](#i-tried-10-connections-and-went-back-to-5).
 - **What I haven't proved:** at 1,000, I suspect the main part of our app, which receives every request alone.
 
 #### The real bottleneck: the small database machine
