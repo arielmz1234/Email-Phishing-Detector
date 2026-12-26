@@ -117,8 +117,10 @@ The second column uses AWS's prices for Stockholm. The third is worked out from 
 | Fingerprint and sites for the history | 0.02 ms | 0.07 ms | 0.08 ms | 11.6 ms |
 | **The whole scan** | **0.5 ms** | **2.7 ms** | **3.6 ms** | **76 ms** |
 
-The table was measured on a normal computer, and the small AWS servers are slower. The 91 and 9 ms were measured on AWS, at up to 300 emails a second.
-Most of the server's 9 ms is probably the database: two searches and one save. I worked that out from the other numbers and didn't time it on AWS.
+**Where these numbers come from**
+
+- **The table:** timed on my computer. The small AWS servers are slower.
+- **91 ms and 9 ms:** measured on the real site in AWS, at up to 300 emails a second. 91 is what a visitor in Israel waits, and 9 is the time inside our server.
 
 ---
 
