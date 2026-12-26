@@ -124,17 +124,25 @@ for i, (name, price) in enumerate(COST):
     c += text(290 + w, y + 21, f'${price:.2f}' if price else 'free at our size', 16)
 pictures['cost'] = (460, svg(460, c))
 
+LIGHT_BLUE = '#8fbdf0'
+
 # --- The limit --------------------------------------------------------------------------------------
-STORY = [('1.0.5', 16, 'A new thread for every email', 'At 18 a second, a line started to form'),
-         ('1.0.6', 300, 'Two threads are always ready', 'Later, even 50 a second failed after 2.5 minutes'),
-         ('1.0.7', 500, "A slow database doesn't block scans", 'In 5 minutes at 300, 2,570 of 90,000 weren&#39;t saved'),
-         ('1.0.8', 600, 'The database tidies little and often', 'In 5 minutes at 300, all 90,001 were saved')]
-l = title('From 16 emails a second to 600, on the same two servers', 'The highest speed that worked for a whole minute, in each version.')
-for i, (version, speed, change, longer) in enumerate(STORY):
-    y, w = 104 + i * 92, 700 * speed / 600
-    l += text(32, y + 27, version, 19) + f'<path d="M112 {y}h{w - 4:.1f}a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4h-{w - 4:.1f}z" fill="{BLUE}"/>' + text(124 + w, y + 28, speed, 23, 'Heading', weight=600)
-    l += text(112, y + 63, change + '.', 17, 'Heading', weight=500) + text(968, y + 63, longer, 14, color=MUTED, anchor='end')
-pictures['limit'] = (485, svg(485, l))
+# The short test shows the peak, and the long one shows what the site can really hold.
+STORY = [('1.0.5', 'A new worker for every email', 16, '', 0, 'not tested'),
+         ('1.0.6', 'Two workers are always ready', 300, '', 0, 'failed, even at 50'),
+         ('1.0.7', "A slow database doesn't block scans", 500, '', 300, "but 3% weren't saved"),
+         ('1.0.8', 'The database tidies little and often', 600, '', 300, 'and every result was saved')]
+l = title('From 16 emails a second to 600, on the same two servers', 'Emails a second that got a score, in a short test and in a long one.')
+for i, (version, change, short, short_note, long, long_note) in enumerate(STORY):
+    y = 114 + i * 112
+    l += text(32, y + 8, version, 19) + text(112, y + 8, change, 17, 'Heading', weight=600)
+    for k, (name, speed, note, color) in enumerate((('1 minute', short, short_note, LIGHT_BLUE), ('5 minutes', long, long_note, BLUE))):
+        top, w = y + 26 + k * 32, 540 * speed / 600
+        l += text(112, top + 13, name, 14, color=MUTED)
+        if speed:
+            l += f'<path d="M212 {top - 4}h{w - 4:.1f}a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4h-{w - 4:.1f}z" fill="{color}"/>' + text(222 + w, top + 14, speed, 18, 'Heading', weight=600)
+        l += text(222 + w + 42 if speed else 212, top + 13, note, 14, color=INK)
+pictures['limit'] = (565, svg(565, l))
 
 # --------------------------------------------------------------------------------------------------
 base = PUBLIC.as_uri()

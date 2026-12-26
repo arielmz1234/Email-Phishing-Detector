@@ -126,7 +126,7 @@ The second column uses AWS's prices for Stockholm. The third is worked out from 
 
 ## 4. The tests: from 16 emails a second to 600
 
-![The highest speed that worked for a minute: version 1.0.5 reached 16, 1.0.6 reached 300, 1.0.7 reached 500 and 1.0.8 reached 600](docs/images/limit.png)
+![Emails a second. For one minute: version 1.0.5 reached 16, 1.0.6 reached 300, 1.0.7 reached 500 and 1.0.8 reached 600. For five minutes: 1.0.6 failed even at 50, 1.0.7 held 300 but 3% weren't saved, and 1.0.8 held 300 with every result saved](docs/images/limit.png)
 
 The first load test stopped at 16 emails a second, with the servers' CPU at 91%. Adding servers would have been the easy answer, but the assignment asks for two.
 And a scan is small work, so why was the CPU full? I kept measuring, and found three different problems, one behind the other.
@@ -134,13 +134,13 @@ And a scan is small work, so why was the CPU full? I kept measuring, and found t
 ### Problem 1: we built a new workshop for every email
 
 - **What I saw:** a scan took about 1 ms of CPU, but every email used about 120.
-- **The reason:** each email got a new thread, and the thread loaded all our code again. 99% of the work wasn't scanning.
-- **The fix (1.0.6):** two threads start once and stay ready. A stuck one is replaced.
-- **The result:** 300 a second, with the CPU at about 30%.
+- **The reason:** each email got a new worker (a thread), which loaded all our code again. 99% of the work wasn't scanning.
+- **The fix (1.0.6):** two workers start once and stay ready. A stuck one is replaced.
+- **The result:** 300 a second for a minute, with the CPU at about 30%. But a minute was too short to see the next problem.
 
 ### Problem 2: the database went quiet, and new people were refused
 
-- **What I saw:** later that evening even 50 a second failed. Both servers refused people in the same second, so it had to be something they share.
+- **What I saw:** later that evening, with about 100,000 results already saved, even 50 a second failed after 2.5 minutes. Both servers refused people in the same second, so it had to be something they share.
 - **The reason:** I asked the database five times a second what it was doing. After many new rows, PostgreSQL studies the table again (`ANALYZE`), and that took 14 to 31 seconds. Emails that were already scanned kept their places while waiting to be saved.
 - **The fix (1.0.7):** PostgreSQL studies 3,000 rows instead of 30,000. And an email gives up its place as soon as its scan ends, so a slow database doesn't block new scans.
 - **The result:** 500 a second for a minute, and nobody was refused.
