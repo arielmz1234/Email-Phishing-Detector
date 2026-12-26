@@ -415,8 +415,6 @@ Indicators found: 8
 | IAM roles, Secrets Manager, Session Manager | Keys, passwords in files, SSH | Amazon creates the keys and the password, keeps them safe and replaces them by itself. So there's no secret in our code to leak, and no open door |
 | CloudWatch, with Grafana as an extra | Datadog | AWS already collects everything, and there's no other account |
 | Two Terraform projects | One | The slow database is ready in advance, and the expensive part can be deleted every night |
-| Making the scan lighter | More servers | It was free, and it fixed the real problem |
-| Rules that explain themselves | A trained model, or a cloud service | You see the reason for every point, and no email leaves our servers |
 
 ### What I didn't build
 
