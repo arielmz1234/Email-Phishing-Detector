@@ -391,7 +391,18 @@ Open an email in Gmail, click once, and the result appears beside it. It speaks 
 
 ## 7. Open the project, step by step
 
-First, download the code:
+### What to install
+
+| Program | Needed for | On Windows, in PowerShell |
+| --- | --- | --- |
+| [Git](https://git-scm.com/downloads) | Downloading the code. On Windows it includes Git Bash | `winget install --id Git.Git -e` |
+| [Docker](https://www.docker.com/products/docker-desktop/) | Running the project. Open it once before you start | `winget install --id Docker.DockerDesktop -e` |
+| [AWS CLI](https://aws.amazon.com/cli/) | Only for AWS | `winget install --id Amazon.AWSCLI -e` |
+| [Terraform](https://developer.hashicorp.com/terraform/install) | Only for AWS | `winget install --id Hashicorp.Terraform -e` |
+
+After installing, open a new terminal window, because the old one doesn't know the new programs. On a Mac or Linux, use the links.
+
+### Download the code
 
 ```
 git clone https://github.com/arielmz1234/Email-Phishing-Detector.git
@@ -404,11 +415,11 @@ Then choose: [on AWS](#on-aws), the full project, or [on your computer](#on-your
 
 This creates the real site: two servers, the load balancer, the database and the monitoring. It costs about $5 a day while it's on.
 
-You need [Terraform](https://developer.hashicorp.com/terraform/install), the [AWS CLI](https://aws.amazon.com/cli/), Docker, and Git Bash on Windows.
+You need all four programs from [the list](#what-to-install).
 
 | Step | Run | Good to know |
 | --- | --- | --- |
-| 1. Sign in | `aws login` | The browser opens |
+| 1. Sign in | `aws login` | The browser opens. If it asks for a region, type `eu-north-1` |
 | 2. Make your own bucket | The [commands below](#step-2-your-own-bucket) | Once, in every AWS account except mine. Without it, step 4 fails |
 | 3. Choose who gets the alarm emails | Create `infra/foundation/terraform.tfvars` with one line: `alert_email = "you@example.com"` | It stays out of Git. Without it, Terraform asks for the address |
 | 4. Network and database | In `infra/foundation`: `terraform init`, then `terraform apply` | About 20 minutes, once |
@@ -438,7 +449,7 @@ The details, and how to pause and keep the history, are in [`infra/README.md`](i
 
 ### On your computer
 
-The same website and database, without AWS and without paying. You need only [Docker](https://www.docker.com/products/docker-desktop/). From the project's main folder:
+The same website and database, without AWS and without paying. You need only Git and Docker. From the project's main folder:
 
 ```
 docker compose up --build
