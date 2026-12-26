@@ -1,1 +1,477 @@
-# Email-Phishing-Detector
+![Phishing check: is this email trying to trick you? Upload an email and get a risk score, with every warning sign behind it.](docs/images/header.png)
+
+# Phishing check
+
+A website and a Gmail add-on that check an email for phishing and explain every point of the score.
+It runs on two AWS servers behind a load balancer, saves its history in PostgreSQL, is built with Terraform and watched with CloudWatch.
+
+**In short**
+
+- **Five checks, one score from 0 to 100:** sender, links, wording, attachments, and what you received before.
+- **It handles 300 small emails a second with every result saved.** The first version I tested stopped at 16, on the same two small servers. [How I got there](#4-the-tests-from-16-emails-a-second-to-600)
+- **Nothing in the email is ever opened or run,** and its text is never saved.
+- **The points come from real emails:** more than 13,000 of them, phishing and honest.
+
+![A made-up phishing email got 100 out of 100, with eight warning signs and the points of each one](docs/screenshots/02-scan-result.png)
+
+| The assignment asks for | Where it is |
+| --- | --- |
+| Suspicious links, fake senders, wording, attachments, risk score | [The scan](#part-1-the-scan) |
+| A script that reads an email file and prints a summary | [`app/scan.js`](app/scan.js), see [On your computer](#on-your-computer) |
+| History of actions | [The history check](#part-1-the-scan), saved in Amazon RDS |
+| A simple UI | The website, in [`app/public`](app/public) |
+| Two EC2 instances and an Application Load Balancer | [The network](#part-2-the-network) |
+| Availability, permissions, security, reliability | [The network](#part-2-the-network) and [What happens when something breaks](#what-happens-when-something-breaks) |
+| Monitoring: healthy servers, CPU, requests, failures, logs | [Watching it](#5-watching-it) |
+| Bonus: Gmail add-on | [The Gmail add-on](#6-the-gmail-add-on) |
+| Bonus: performance | [The tests](#4-the-tests-from-16-emails-a-second-to-600) |
+| Bonus: ElastiCache | Not built, and [here is why](#what-i-didnt-build) |
+
+**Contents:** [1. An email's journey](#1-an-emails-journey) · [2. What each step costs](#2-what-each-step-costs) · [3. How long each step takes](#3-how-long-each-step-takes) · [4. The tests](#4-the-tests-from-16-emails-a-second-to-600) · [5. Watching it](#5-watching-it) · [6. The Gmail add-on](#6-the-gmail-add-on) · [7. Open the project](#7-open-the-project-step-by-step) · [8. The choices](#8-the-choices) · [9. Blacklists, points and sources](#9-blacklists-points-and-sources) · [10. Weak points](#10-weak-points-and-what-comes-next)
+
+---
+
+## 1. An email's journey
+
+### Part 1: the scan
+
+![The scan in twelve steps: arrive, check that it is text, get a thread, read it, check the sender, links, wording and attachments, add points, compare with the live list and the history, and give a score](docs/images/scan.png)
+
+| Step | What happens | Why |
+| --- | --- | --- |
+| **1. It arrives** | It takes one of 40 places on the server. All of them together may hold 20 MB, and one email 10 MB. When it's full, the visitor gets "We're very busy right now" | Emails wait in memory. A quick "no" is better than a server that falls for everyone |
+| **2. Is it text?** | The content is checked, not the file's name. A PDF, picture or zip is refused | A file's name can lie |
+| **3. A thread** | One of two threads takes it. A scan may use 5 seconds and 200 MB | An email built to keep us busy can't freeze the server |
+| **4. Read it** | [`postal-mime`](https://github.com/postalsys/postal-mime) splits it into sender, subject, text and attachments. Links are collected from the HTML and from the text, including `www.` ones | Every check needs different parts |
+| **5. Sender** | Did the mail provider confirm the sender (SPF, DKIM, DMARC)? Does the address copy a company, like `paypa1`? Does "Netflix" write from Gmail? | Anyone can write any name in "From" |
+| **6. Links** | Where does each one really go? A number instead of a name, a copied name, a hidden address, a shortener, a different site than the one shown | We never open a link. Its address is enough |
+| **7. Wording** | Pressure, threats, requests for private details, prizes and "dear customer" | In English and Hebrew, and partly in German, French, Spanish and Portuguese |
+| **8. Attachments** | Programs, documents with hidden code, web pages, and `invoice.pdf.exe` | We look only at the name, and never run anything |
+| **9. Points** | Each sign adds points. The same kind counts only once | Ten bad links aren't ten reasons |
+| **10. Live list** | The links are compared with about 128,000 phishing sites that are online today | The list is in the server's memory, so no address from your email is sent to anyone |
+| **11. History** | Did you already get phishing from this sender, or with this link? | The more you check, the more it knows. It learns only from your own checks |
+| **12. Score** | The result is saved and shown. **30** is suspicious, and **60** is likely phishing | Without the database you still get a score, only without the history |
+
+**The fingerprint.** We save a short code made from the email (SHA-256) and not the email itself. The code can't be turned back into the email. It tells us that you scanned the same email twice, so it doesn't count against itself.
+
+### Part 2: the network
+
+![The road in AWS: browser or Gmail add-on, CloudFront, load balancer, two private servers in two zones, the database with a standby copy, and the NAT Gateway as the way out](docs/images/network.png)
+
+| Stop | What it does | Who may connect to it |
+| --- | --- | --- |
+| **CloudFront** | Gives a free `https://` address and encrypts the visitor's part of the road. It keeps no copies, because every history is private | Everyone |
+| **Load balancer** | Sends each request to the next healthy server. It asks each one "are you OK?" every 10 seconds | Only CloudFront's addresses, port 80 |
+| **Two servers** (`t3.micro`) | Run our Docker container, one in each zone. They have no public address. Auto Scaling replaces a broken one | Only the load balancer, port 3000 |
+| **Database** (PostgreSQL on RDS) | Keeps the history, encrypted. A standby copy in the other zone takes over by itself | Only the two servers, port 5432 |
+| **NAT Gateway** | The servers' way out: download the image, get the password, send logs, refresh the live list | Nobody from outside |
+
+**How it's protected**
+
+- **No password in the code.** The servers get the database password from Secrets Manager, and AWS changes it every week. The app needs no restart.
+- **No keys and no SSH.** Each server has an IAM role with only what it needs: one password, one image storage, one log group.
+- **The rules name groups and not addresses,** so a new server works without changing anything.
+
+![Two app servers in two zones, and Grafana's server](docs/screenshots/16-ec2-servers.png)
+
+![Both servers are healthy in the load balancer's target group](docs/screenshots/17-load-balancer-targets.png)
+
+<sub>The deleted server in the first picture was a temporary one for the load test. It isn't part of the project. My account number is covered in the second.</sub>
+
+---
+
+## 2. What each step costs
+
+![A day costs 4.04 dollars: NAT Gateway 1.22, database 0.96, load balancer 0.81, two app servers 0.52, Grafana 0.26, CPU and memory numbers 0.18, disks and alarms 0.09](docs/images/cost.png)
+
+Almost all the money is for things that are simply **on**. One more email costs nearly nothing:
+
+| Stop on the road | A day, just for being on | A million emails |
+| --- | --- | --- |
+| CloudFront | $0 | $0 up to 10 million requests a month |
+| Load balancer, with its two addresses | $0.81 | Less than $0.01 |
+| The scan itself, on two servers | $0.52 | $0. The servers are already paid for |
+| Database, two copies | $0.96 | Up to $0.43 a month for the space |
+| Logs in CloudWatch | $0 | $0.29 |
+| The way out (NAT), mostly for those logs | $1.22 | $0.03 |
+
+The second column uses AWS's prices for Stockholm. The third is worked out from data I measured in a test with 460,000 emails.
+
+- **At 300 emails a second,** being on costs about $0.16 for each million, so the whole price is about **half a dollar for a million emails**.
+- **It would pass the $100 budget if it stayed on for a whole month** (about $123). So the project is split in two: I delete the expensive part when I finish, and the history stays.
+- **Paused, it costs about $0.18 a day.**
+
+---
+
+## 3. How long each step takes
+
+![A visitor waits 91 milliseconds. About 82 are the trip to Stockholm and back, and 9 are our server. Which step of the scan is slow depends on the email](docs/images/time.png)
+
+| Step | Small phishing email, 0.6 KB | Newsletter, 60 links | 100 KB of text | 5 MB attachment |
+| --- | --- | --- | --- | --- |
+| Read it | 0.23 ms | 0.46 ms | 0.92 ms | **60.5 ms** |
+| Sender | 0.04 ms | 0.07 ms | 0.05 ms | 0.08 ms |
+| Links | 0.05 ms | **1.88 ms** | 0.02 ms | under 0.01 ms |
+| Wording | 0.02 ms | 0.13 ms | **2.34 ms** | 0.01 ms |
+| Attachments and points | 0.01 ms | under 0.01 ms | under 0.01 ms | 0.01 ms |
+| Fingerprint and sites for the history | 0.02 ms | 0.07 ms | 0.08 ms | 11.6 ms |
+| **The whole scan** | **0.5 ms** | **2.7 ms** | **3.6 ms** | **76 ms** |
+
+The table was measured on a normal computer, and the small AWS servers are slower. The 91 and 9 ms were measured on AWS, at up to 300 emails a second.
+Most of the server's 9 ms is probably the database: two searches and one save. I worked that out from the other numbers and didn't time it on AWS.
+
+---
+
+## 4. The tests: from 16 emails a second to 600
+
+![The highest speed that worked for a minute: version 1.0.5 reached 16, 1.0.6 reached 300, 1.0.7 reached 500 and 1.0.8 reached 600](docs/images/limit.png)
+
+The first load test stopped at 16 emails a second, with the servers' CPU at 91%. Adding servers would have been the easy answer, but the assignment asks for two.
+And a scan is small work, so why was the CPU full? I kept measuring, and found three different problems, one behind the other.
+
+### Problem 1: we built a new workshop for every email
+
+- **What I saw:** a scan took about 1 ms of CPU, but every email used about 120.
+- **The reason:** each email got a new thread, and the thread loaded all our code again. 99% of the work wasn't scanning.
+- **The fix (1.0.6):** two threads start once and stay ready. A stuck one is replaced.
+- **The result:** 300 a second, with the CPU at about 30%.
+
+### Problem 2: the database went quiet, and new people were refused
+
+- **What I saw:** later that evening even 50 a second failed. Both servers refused people in the same second, so it had to be something they share.
+- **The reason:** I asked the database five times a second what it was doing. After many new rows, PostgreSQL studies the table again (`ANALYZE`), and that took 14 to 31 seconds. Emails that were already scanned kept their places while waiting to be saved.
+- **The fix (1.0.7):** PostgreSQL studies 3,000 rows instead of 30,000. And an email gives up its place as soon as its scan ends, so a slow database doesn't block new scans.
+- **The result:** 500 a second for a minute, and nobody was refused.
+
+### Problem 3: the test said 0% failed, and an alarm didn't agree
+
+- **What I saw:** everyone got a score, but the `history-not-saved` alarm went off. 2,570 of 90,000 results weren't saved.
+- **The reason:** PostgreSQL also tidies new rows (`VACUUM`). It waited until there were about 230 MB of them, and then froze for 5 to 8 seconds.
+- **The fix (1.0.8):** it tidies after every 5,000 new rows, a little each time.
+- **The result:** the same test again, and **all 90,001 were saved**.
+
+```sql
+ALTER TABLE scans SET (
+  autovacuum_vacuum_insert_scale_factor = 0,
+  autovacuum_vacuum_insert_threshold = 5000
+);
+```
+
+### Then I pushed it until it broke
+
+| Emails a second | How long | Refused | Got a score, but not saved |
+| --- | --- | --- | --- |
+| **300** | 5 minutes | 0 | **0** |
+| 400 | 5 minutes | 0 | 0.5% |
+| 600 | 1 minute | 0 | 0 |
+| 600 | 5 minutes | 5 of 180,001 | 2% |
+| 700 | 1 minute | 29 of 42,000 | 9% |
+| 800 | 1 minute | 0 | 2% |
+| **1,000** | stopped after 16 seconds | **7%** | 14% |
+
+Even at 1,000 a second no server fell. The site answered "We're very busy right now. Please try again in a moment" to the ones it couldn't take.
+
+![Requests per minute and response time during this test. The small red bump is the 1,000 a second that broke it](docs/screenshots/12-cloudwatch-visitors.png)
+
+The unsaved ones come in short bursts, so 700 happened to do worse than 800. What runs out first now is saving to the database. All 10 connections were busy while its CPU was only at 50%, so more connections are the next thing I'd try.
+
+<details>
+<summary><b>How the test works, and with which emails</b></summary>
+
+- **The tool** is [k6](https://k6.io), running in Docker on my home computer, against the real site: CloudFront, load balancer, servers and database.
+- **The emails are made up.** 9 in 10 are [`phishing.eml`](app/samples/phishing.eml) (0.6 KB). 1 in 10 is [`normal.eml`](app/samples/normal.eml) with harmless text added, up to about 100 KB.
+- **New emails keep coming at the same speed, even when the site is slow,** as in real life. If the test waited for each answer, a slow site would get less work and look better than it is.
+- **It stops by itself** when 5% fail, or when the slowest 5% take over 2 seconds. The first third of each step isn't judged.
+- **With bigger emails the limit is lower.** With 1 MB attachments, 6 a second worked. My home internet can't send more, so I don't know that limit.
+
+The script is [`load-test/scans.js`](load-test/scans.js), and every run, including the failed ones, is in [`load-test/RESULTS.md`](load-test/RESULTS.md).
+</details>
+
+### What happens when something breaks
+
+I broke things on purpose, on the real site:
+
+| What I did | What visitors felt | How it was repaired |
+| --- | --- | --- |
+| Stopped the app on one server | 3 of 230 page loads failed, in the first 10 seconds | The load balancer stopped using it. AWS had a new server ready about 5 minutes after the crash |
+| Switched the database to its standby copy, at 60 emails a second | Nobody was refused. Answers took about 3 seconds, and 480 of 3,359 weren't saved | By itself, after 22 seconds |
+| Released a new version during traffic | Nothing. All 606 requests worked | New servers start before the old ones stop |
+
+There are also 174 automatic tests. They check the detector, the server, the history and the add-on.
+
+---
+
+## 5. Watching it
+
+### The CloudWatch dashboard: start here
+
+It opens in the browser with one link, and needs only a sign-in to the AWS account where the project runs. From `infra/app`:
+
+```
+terraform output -raw dashboard
+```
+
+![CloudWatch, overview: two healthy servers, failed requests, response time, 460,000 requests, CPU, memory, and six alarms](docs/screenshots/11-cloudwatch-overview.png)
+
+These pictures are from the test that broke the site. The page answers the questions in the order I'd ask them:
+
+| Question | Where to look |
+| --- | --- |
+| Is anything wrong right now? | Overview and alarms |
+| Do requests arrive, and do they succeed? | Visitors: green worked, red and orange are our fault |
+| Are the servers healthy, and is the CPU or memory full? | Servers |
+| Is the database the slow part? | Database |
+| What happened, and why? | Events and logs |
+
+![CloudWatch, servers: healthy servers, CPU and memory](docs/screenshots/13-cloudwatch-servers.png)
+
+![CloudWatch, database: CPU, open connections and free storage](docs/screenshots/14-cloudwatch-database.png)
+
+![CloudWatch, events and logs: what AWS did and why, the app's errors, and every line the app writes](docs/screenshots/15-cloudwatch-events-and-logs.png)
+
+**The app's logs** are in the CloudWatch log group `/phishing-check/app`, one JSON line for each request and each scan. They never contain the email's text.
+
+**Six alarms send an email:** a server is down, our app returned an error, nobody answered, the site is slow, the CPU is high, or a result wasn't saved.
+The last one reads the logs, because without the database the site still answers "OK", and only our app knows that something is missing.
+
+### Grafana: where it started, and now an extra
+
+I built the dashboard in Grafana first. Its pages are easy to shape, it can show numbers from many tools, and many companies use it. But opening it takes a few more steps, so I built the same page in CloudWatch and made that one the main one.
+
+Grafana has **no public address**. You reach it through a private tunnel, which needs an AWS sign-in and the [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html):
+
+1. In `infra/app`, run `terraform output -raw grafana`. It prints a command.
+2. Run that command, and keep the window open.
+3. Open <http://localhost:3001>.
+4. Press Ctrl+C in the window to close the tunnel.
+
+<details>
+<summary><b>See the Grafana dashboard</b></summary>
+
+![Grafana during a load test: 211,596 requests, none failed, and the alarm that showed that some results weren't saved](docs/screenshots/06-grafana-load-test.png)
+</details>
+
+---
+
+## 6. The Gmail add-on
+
+Open an email in Gmail, click once, and the result appears beside it. It speaks Hebrew or English, like your Gmail.
+
+![The add-on beside an open email, before the click. It says that nothing is sent until you click](docs/screenshots/18-gmail-add-on.png)
+
+![The result inside Gmail: 95 out of 100, likely phishing, with four warning signs and their points](docs/screenshots/19-gmail-add-on-result.png)
+
+**Why I built it this way**
+
+| Choice | Instead of | Why |
+| --- | --- | --- |
+| It sends the email to the same server as the website | A second detector inside Google | One detector to improve and to test |
+| It can read only the email you opened, and only after your click | "Sign in with Google" and access to the whole mailbox | If our server is ever hacked, nobody's mailbox is behind it |
+| You paste two files into Google Apps Script | One click in Google's store | The store needs Google's review, which can take weeks, and a fixed address |
+| The scores are pictures from our server | Plain text | Google doesn't allow our fonts in its panel, but it allows pictures |
+
+**To install it,** open the website, choose **Gmail add-on**, and follow the short walkthrough. The Copy buttons already put the site's address in both files.
+After the servers are deleted and created again, the address changes, so copy both files again. For real users I'd buy a domain and publish it in the store.
+
+---
+
+## 7. Open the project, step by step
+
+### On your computer
+
+You need only [Docker](https://www.docker.com/products/docker-desktop/).
+
+```
+git clone https://github.com/arielmz1234/Email-Phishing-Detector.git
+cd Email-Phishing-Detector
+docker compose up --build
+```
+
+Open <http://localhost:3000> and choose [`app/samples/phishing.eml`](app/samples/phishing.eml). It should get 100, and `normal.eml` should get 0.
+Your history stays between runs. `docker compose down` stops everything, and `docker compose down -v` also deletes the history.
+
+**Without the website,** with [Node.js](https://nodejs.org) 24, one command reads a file and prints a summary:
+
+```
+cd app
+npm ci
+node scan.js samples/phishing.eml
+```
+
+```
+Verdict: Likely phishing (100/100)
+From:    support@paypa1.example
+Subject: Urgent: your account will be suspended
+
+Indicators found: 8
+  - The mail provider could not confirm that support@paypa1.example is real
+  - Sender address support@paypa1.example imitates paypal
+  - Link goes to a bare IP address (192.0.2.7) instead of a website name
+  - ...
+```
+
+`npm test` runs the automatic tests. Eight of them need a database, and are skipped without one.
+
+### On AWS
+
+You need [Terraform](https://developer.hashicorp.com/terraform/install), the [AWS CLI](https://aws.amazon.com/cli/), Docker, and Git Bash on Windows.
+In a new AWS account, first follow [First time in a new AWS account](infra/README.md#first-time-in-a-new-aws-account): Terraform needs a place for its notes, and an address for the alarm emails.
+
+| Step | Run | Time |
+| --- | --- | --- |
+| 1. Sign in | `aws login` | The browser opens |
+| 2. Network and database | In `infra/foundation`: `terraform init`, then `terraform apply` | About 20 minutes, once |
+| 3. Confirm the alarm emails | Click the link in the email from AWS | |
+| 4. Upload the app | In `infra`: `bash push-image.sh 1.0.8` | A few minutes |
+| 5. Servers, load balancer, monitoring | In `infra/app`: `terraform init`, then `terraform apply` | A few minutes |
+| 6. Open the site | `terraform output -raw website` | New servers need a few minutes to start |
+| 7. Open the dashboard | `terraform output -raw dashboard` | Numbers appear after a minute or two |
+
+**When you finish,** delete everything, first `infra/app` and then `infra/foundation`, with `terraform destroy` in each.
+The details, and how to pause and keep the history, are in [`infra/README.md`](infra/README.md).
+
+---
+
+## 8. The choices
+
+| Choice | Instead of | Why |
+| --- | --- | --- |
+| Node.js and Express | Python with Flask or FastAPI | A small app, in the language I know best |
+| A Docker image | Installing on each server | Both servers run exactly what I tested |
+| Auto Scaling Group with exactly two servers | Two servers by hand | A broken server is replaced while I sleep |
+| Private servers with one NAT Gateway | Public servers, or a NAT in every zone | Nobody can reach the servers directly. A second NAT costs about $37 a month, and it's one setting |
+| PostgreSQL on RDS, with a standby copy | MySQL, or a single copy | The history survives when a zone fails |
+| CloudFront for HTTPS | A certificate on the load balancer | A free `https://` address without buying a domain |
+| IAM roles, Secrets Manager, Session Manager | Keys, passwords in files, SSH | No secret to leak, and no open door |
+| CloudWatch, with Grafana as an extra | Datadog | AWS already collects everything, and there's no other account |
+| Two Terraform projects | One | The slow database is ready in advance, and the expensive part can be deleted every night |
+| Making the scan lighter | More servers | It was free, and it fixed the real problem |
+| Rules that explain themselves | A trained model, or a cloud service | You see the reason for every point, and no email leaves our servers |
+
+### What I didn't build
+
+| Idea | Why not |
+| --- | --- |
+| **ElastiCache** | A cache helps when the same thing is read again and again. Our slow part was **saving**, and a cache doesn't save for us. I'd use it for one shared counter that limits each visitor |
+| **Automatic scaling** | I built it and it worked: a third server helped after about 5 minutes. I took it out, because the assignment asks for two servers, and the problem was in our code |
+| **Kubernetes** | $73 a month before the first server, for one app |
+| **Our own domain** | CloudFront's address is free. The price is that the address changes when everything is created again |
+
+---
+
+## 9. Blacklists, points and sources
+
+### What we look for
+
+| List | How big | Examples |
+| --- | --- | --- |
+| Phishing sites that are online now | About 128,000, refreshed every 6 hours | From [destroylist](https://github.com/phishdestroy/destroylist) |
+| Companies that scammers copy | 334, with 430 real sites | PayPal, Microsoft, Netflix, banks, delivery companies, Israeli companies |
+| Link shorteners | 240 | `bit.ly`, `tinyurl.com` |
+| Website endings that are common in scams | 17 | `.top` `.xyz` `.icu` `.click` `.tk` `.zip` |
+| Services where anyone can open a free page | Thousands | `name.web.app`, `name.github.io` |
+| Free email services | 75 | `gmail.com`, `outlook.com` |
+| Suspicious phrases | 5 groups of patterns, each covers many sentences | "verify ... your account", "within 24 hours", "חשבונך ... ננעל" |
+
+<details>
+<summary><b>All the dangerous file types and website endings</b></summary>
+
+| Kind | Endings | Points |
+| --- | --- | --- |
+| Programs | `exe` `scr` `bat` `cmd` `com` `msi` `js` `vbs` `ps1` `jar` `lnk` `hta` `iso` `img` | 40 |
+| Programs dressed as a document | `invoice.pdf.exe` | 50 |
+| Web pages | `html` `htm` `svg` | 40 |
+| Office files that can run code | `docm` `xlsm` `pptm` | 25 |
+| Compressed files | `zip` `rar` `7z` | 5 |
+
+Website endings: `gq` `tk` `cf` `ga` `ml` `icu` `sbs` `top` `cyou` `cfd` `click` `buzz` `vip` `xyz` `cam` `zip` `mov`.
+They're at least 4 times more common in a list of 393,000 phishing sites than in the million most popular ones. `zip` and `mov` are there because they look like files.
+</details>
+
+### How we catch a copied name
+
+`paypa1`, `rnicrosoft` and `netfilx` all need a different trick:
+
+1. **Letters that look alike are swapped back:** `1` becomes `l`, `rn` becomes `m`, and the Russian `а` becomes `a`.
+2. **Then we count spelling mistakes:** a letter that is wrong, missing, extra, or swapped with its neighbour (Damerau-Levenshtein).
+
+| Company's name | What counts as a copy |
+| --- | --- |
+| Up to 5 letters | Only the exact word, because "visa" is inside "advisable" |
+| 6 or 7 letters | One mistake, or the name inside a longer word |
+| 8 or more | Two mistakes, if the first letter is right |
+
+Real words are skipped, so "finance" isn't a bad copy of "binance".
+
+### Where the points come from
+
+I first gave points by feeling, and that's hard to defend. So I counted how often each sign appears in phishing emails and in honest ones:
+
+```
+points = 9 × log2( share in phishing / (share in honest emails + 0.1%) )
+```
+
+Each time a sign is twice as typical of phishing, it gets 9 more points.
+
+| Sign | In phishing | In honest emails | Points |
+| --- | --- | --- | --- |
+| Company's name, but another address | 6.95% | 0.25% | 40 |
+| Website ending common in scams | 3.20% | 0.03% | 40 |
+| Shortened link | 10.35% | 1.20% | 25 |
+| "Act now" | 15.67% | 3.33% | 20 |
+| Link shows one site and goes to another | 5.05% | 3.58% | 5 |
+
+A few signs were too rare to count, or needed limits, and got points by judgment. The full table says which ones: [`POINTS.md`](app/src/data/POINTS.md).
+
+### How good is it?
+
+Version 1.0.7, on samples of real emails. The detector hasn't changed since:
+
+| Emails | Got a warning | "Likely phishing" |
+| --- | --- | --- |
+| Phishing, Nazario 2025 | 53.5% | 24.9% |
+| Phishing, phishing_pot | 47.4% | 26.9% |
+| Honest, public mailing lists | 12.5% | 0.3% |
+
+Many of the honest warnings are GitHub notifications sent from Apache's own address, so they really do look like a borrowed name.
+The test with emails that weren't used to choose the points is in [`POINTS.md`](app/src/data/POINTS.md#the-test).
+
+**It misses about half of the phishing emails, and it's better to say so.** I read 50 of the missed ones: 32 were casinos, prizes, dating and other advertising, and not fake logins.
+Others are calm, with no threat and sometimes no link. We could warn about more of them, but then more honest emails would be called suspicious.
+
+### Sources
+
+| What | From |
+| --- | --- |
+| Phishing emails | [Nazario phishing corpus](https://monkey.org/~jose/phishing/) (CC BY 4.0), [phishing_pot](https://github.com/rf-peixoto/phishing_pot) (CC BY-NC 4.0) |
+| Honest emails | Public mailing lists of [Apache](https://lists.apache.org) and [Python](https://mail.python.org/archives/), and newsletters from [Common Crawl](https://commoncrawl.org) |
+| Phishing sites | [destroylist](https://github.com/phishdestroy/destroylist) (MIT), [phishunt.io](https://phishunt.io) (CC0), [a phishing dataset on Zenodo](https://zenodo.org/records/8041387) (CC BY 4.0) |
+| Popular honest sites | [Tranco](https://tranco-list.eu) |
+| Shorteners, free hosting, free email | [Apache SpamAssassin](https://spamassassin.apache.org/), [Public Suffix List](https://publicsuffix.org), [MISP](https://github.com/MISP/misp-warninglists) |
+
+None of those emails are in this project. More about each list is in [`SOURCES.md`](app/src/data/SOURCES.md).
+
+---
+
+## 10. Weak points, and what comes next
+
+| Weak point | What I'd do |
+| --- | --- |
+| One person can send as many emails as they want | A shared counter in ElastiCache, or a rule in AWS WAF |
+| From CloudFront to the load balancer the road is HTTP | A domain of our own, and HTTPS there too |
+| One NAT Gateway. If its zone fails, the site still works, but the other server can't send logs | A NAT in every zone. The setting is ready |
+| Saving to the database is the first thing to run out | More connections, and saving many results together |
+| A standby copy isn't a backup, and AWS keeps backups for only 1 day | Longer backups, and protection from deletion |
+| The app uses the database's main user | A smaller user, only for this table |
+
+## What's in each folder
+
+| Folder | What's inside |
+| --- | --- |
+| [`app`](app) | The server, the detector, the website, the add-on's code, and the tests |
+| [`infra`](infra) | Terraform: `foundation` (network, database) and `app` (servers, load balancer, monitoring) |
+| [`load-test`](load-test) | The load test and all its results |
+| [`gmail-addon`](gmail-addon) | About the add-on, and how its pictures are drawn |
+| [`docs`](docs) | The screenshots, and the pictures on this page |
+
+<sub>Made by Ariel M. Every email in the pictures is made up.</sub>

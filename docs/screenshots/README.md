@@ -1,6 +1,6 @@
 # Screenshots
 
-Pictures 1 to 10 are from 25 December 2026, and 11 to 15 from 26 December. Every email in them is made up.
+Pictures 1 to 10 are from 25 December 2026, and 11 to 19 from 26 December. Every email in them is made up.
 
 | Picture | What it shows |
 | --- | --- |
@@ -19,5 +19,9 @@ Pictures 1 to 10 are from 25 December 2026, and 11 to 15 from 26 December. Every
 | `13-cloudwatch-servers.png` | Healthy servers, CPU (up to about 64%) and memory (about 50%) |
 | `14-cloudwatch-database.png` | The database: CPU up to about 50%, and all 10 connections open |
 | `15-cloudwatch-events-and-logs.png` | What AWS did, the app's errors with their reason, and every line the app writes |
+| `16-ec2-servers.png` | The servers in the AWS Console. The "Terminated" one was a temporary server for the load test, and isn't part of the project |
+| `17-load-balancer-targets.png` | The load balancer's two healthy servers. The account number is covered |
+| `18-gmail-add-on.png` | The add-on in real Gmail, before the click. The email address is covered |
+| `19-gmail-add-on-result.png` | The same email after the click: 95 out of 100 |
 
-Still missing: the EC2 and load balancer pages in the AWS Console, and the add-on in real Gmail.
+The drawings in the main README are in [`docs/images`](../images), and `python docs/images/draw.py` draws them again.
