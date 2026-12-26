@@ -381,18 +381,33 @@ Then choose: [on AWS](#on-aws), the full project, or [on your computer](#on-your
 This creates the real site: two servers, the load balancer, the database and the monitoring. It costs about $4 a day while it's on.
 
 You need [Terraform](https://developer.hashicorp.com/terraform/install), the [AWS CLI](https://aws.amazon.com/cli/), Docker, and Git Bash on Windows.
-In a new AWS account, first follow [First time in a new AWS account](infra/README.md#first-time-in-a-new-aws-account): Terraform needs a place of your own for its notes.
 
 | Step | Run | Good to know |
 | --- | --- | --- |
 | 1. Sign in | `aws login` | The browser opens |
-| 2. Choose who gets the alarm emails | Create `infra/foundation/terraform.tfvars` with one line: `alert_email = "you@example.com"` | It stays out of Git. Without it, Terraform asks for the address |
-| 3. Network and database | In `infra/foundation`: `terraform init`, then `terraform apply` | About 20 minutes, once |
-| 4. Agree to get the alarm emails | Click the link in the email that AWS sent you | Without the click, no alarm emails arrive |
-| 5. Upload the app | In `infra`: `bash push-image.sh 1.0.8` | A few minutes |
-| 6. Servers, load balancer, monitoring | In `infra/app`: `terraform init`, then `terraform apply` | A few minutes |
-| 7. Open the site, and choose [`phishing.eml`](app/samples/phishing.eml). It should get 100 | `terraform output -raw website` | New servers need a few minutes to start |
-| 8. Open the dashboard | `terraform output -raw dashboard` | Numbers appear after a minute or two |
+| 2. Make your own bucket | The [commands below](#step-2-your-own-bucket) | Once, in every AWS account except mine. Without it, step 4 fails |
+| 3. Choose who gets the alarm emails | Create `infra/foundation/terraform.tfvars` with one line: `alert_email = "you@example.com"` | It stays out of Git. Without it, Terraform asks for the address |
+| 4. Network and database | In `infra/foundation`: `terraform init`, then `terraform apply` | About 20 minutes, once |
+| 5. Agree to get the alarm emails | Click the link in the email that AWS sent you | Without the click, no alarm emails arrive |
+| 6. Upload the app | In `infra`: `bash push-image.sh 1.0.8` | A few minutes |
+| 7. Servers, load balancer, monitoring | In `infra/app`: `terraform init`, then `terraform apply` | A few minutes |
+| 8. Open the site, and choose [`phishing.eml`](app/samples/phishing.eml). It should get 100 | `terraform output -raw website` | New servers need a few minutes to start |
+| 9. Open the dashboard | `terraform output -raw dashboard` | Numbers appear after a minute or two |
+
+#### Step 2: your own bucket
+
+Terraform keeps its notes about what it created in a private S3 bucket. The code has the name of my bucket, which only my account can open.
+These commands create yours and write its name in the code. Run them together from the project's main folder, on Windows in Git Bash:
+
+```
+BUCKET=phishing-check-terraform-$RANDOM$RANDOM
+aws s3api create-bucket --bucket $BUCKET --region eu-north-1 --create-bucket-configuration LocationConstraint=eu-north-1
+aws s3api put-public-access-block --bucket $BUCKET --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws s3api put-bucket-versioning --bucket $BUCKET --versioning-configuration Status=Enabled
+perl -pi -e "s/phishing-check-terraform-5f38c848/$BUCKET/" infra/foundation/main.tf infra/app/main.tf
+```
+
+In an account that never used Auto Scaling, step 7 can fail once with "Access denied". Wait a minute, and run `terraform apply` again.
 
 **When you finish,** delete everything, first `infra/app` and then `infra/foundation`, with `terraform destroy` in each.
 The details, and how to pause and keep the history, are in [`infra/README.md`](infra/README.md).

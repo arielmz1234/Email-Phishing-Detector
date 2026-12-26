@@ -18,6 +18,9 @@ Needs [Terraform](https://developer.hashicorp.com/terraform/install), the
 aws login
 ```
 
+In any other AWS account than the original one, first follow
+[First time in another AWS account](#first-time-in-another-aws-account).
+
 **2. Network and database.** Run from this folder.
 
 ```
@@ -128,16 +131,18 @@ terraform destroy
 This leaves the bucket with Terraform's state, because Terraform didn't create it. Delete it by hand
 last, in the S3 page: **Empty**, then **Delete**.
 
-## First time in a new AWS account
+## First time in another AWS account
 
-Terraform keeps its state in a private bucket, which has to exist before Terraform runs.
-Bucket names are unique in the whole world, so choose another one, and write it in both `main.tf`
-files (three places).
+Terraform keeps its state in a private bucket, which has to exist before Terraform runs. The code has the
+name of a bucket that only its owner's account can open. These commands create another one and write its
+name in both `main.tf` files. Run them together from the project's main folder, on Windows in Git Bash, after `aws login`:
 
 ```
-aws s3api create-bucket --bucket NAME --region eu-north-1 --create-bucket-configuration LocationConstraint=eu-north-1
-aws s3api put-public-access-block --bucket NAME --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
-aws s3api put-bucket-versioning --bucket NAME --versioning-configuration Status=Enabled
+BUCKET=phishing-check-terraform-$RANDOM$RANDOM
+aws s3api create-bucket --bucket $BUCKET --region eu-north-1 --create-bucket-configuration LocationConstraint=eu-north-1
+aws s3api put-public-access-block --bucket $BUCKET --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws s3api put-bucket-versioning --bucket $BUCKET --versioning-configuration Status=Enabled
+perl -pi -e "s/phishing-check-terraform-5f38c848/$BUCKET/" infra/foundation/main.tf infra/app/main.tf
 ```
 
 Create `foundation/terraform.tfvars`, which stays out of Git:
