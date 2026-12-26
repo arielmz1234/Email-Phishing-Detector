@@ -595,7 +595,7 @@ A few signs were too rare to count, or needed limits, and got points by judgment
 
 ### How good is it?
 
-Version 1.0.8, on real emails (1.0.9 finds [a few more](app/src/data/POINTS.md#version-109-both-versions-of-an-email)):
+On real emails:
 
 | Emails | How many | Got a warning | "Likely phishing" |
 | --- | --- | --- | --- |
@@ -635,7 +635,6 @@ This project is built for a demo: easy to open, cheap, and easy to delete. For r
 | --- | --- | --- |
 | Results are saved one by one | Saving many results together | In the load tests, saving was the first thing that couldn't keep up, and [more connections made it worse](#i-tried-10-connections-and-went-back-to-5) |
 | The smallest database machine | A bigger one | It's [the first thing that runs out](#the-real-bottleneck-the-small-database-machine) |
-| The limits are for each server | A limit for each visitor too, for example with AWS WAF | One person can't take all the places |
 | The app uses the database's main user | A smaller user, only for this table | If the app is hacked, less can be damaged |
 | CloudFront's free address, which changes | A domain of our own | One link that never changes, for people and for the add-on |
 | HTTPS up to CloudFront, and HTTP from there to the load balancer | A certificate for our domain on the load balancer too | The email is encrypted on the whole road to the load balancer |
