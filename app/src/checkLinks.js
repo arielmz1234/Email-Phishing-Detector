@@ -39,9 +39,7 @@ export function checkLinks(links, provenSite = null) {
     if (SHORT_LINKS.includes(host)) {
       add("short_link", `Shortened link hides where it really goes: ${host}`);
     }
-    // tldts knows thousands of services that give anyone a free page, like name.web.app.
-    const { isPrivate, publicSuffix } = parse(host, SHARED);
-    if (isPrivate && !/\.gov(\.|$)/.test(publicSuffix)) {
+    if (isSharedService(host)) {
       add("free_hosting", `Link goes to a service where anyone can open a page: ${host}`);
     }
     const brand = provenSite && sameSite(host, provenSite) ? null : imitatedBrand(host);
@@ -75,6 +73,13 @@ export function siteOf(url) {
   const isWeb = address && ["http:", "https:"].includes(address.protocol);
   // Real names are at most 253 characters, so a longer one can't lead anywhere.
   return isWeb && address.hostname.length <= 253 ? withoutWww(address.hostname) : null;
+}
+
+// Services where anyone can open a page or an address, like name.web.app. They come from the Public
+// Suffix List inside tldts. Governments have a few too, like service.gov.uk, and those are safe.
+export function isSharedService(domain) {
+  const { isPrivate, publicSuffix } = parse(domain, SHARED);
+  return isPrivate && !/\.gov(\.|$)/.test("." + publicSuffix);
 }
 
 function hostInLabel(label) {

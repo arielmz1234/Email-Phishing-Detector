@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { checkLinks } from "../src/checkLinks.js";
-const types = (url, label = url) => checkLinks([{ url, label }]).map((f) => f.type).sort();
+
+const types = (url, label = url) => checkLinks([{ url, label }]).map((finding) => finding.type).sort();
+
 const cases = [
   // suspicious
   ["http://192.0.2.7/login", undefined, ["ip_link"]],
@@ -34,12 +36,24 @@ const cases = [
   ["mailto:dana@example.com", "dana@example.com", []],
   ["#top", "Top", []], ["", "", []], ["http://", "x", []],
 ];
-for (const [url, label, want] of cases) test(`${url} [${label ?? "same"}]`, () => assert.deepEqual(types(url, label), want));
-test("same problem on the same site is reported once", () => assert.equal(checkLinks(Array.from({length:500},(_, i) => ({url:"http://192.0.2.7/"+i,label:"x"}))).length, 1));
-test("nasty input is quick", () => {
-  const t = performance.now();
-  checkLinks([{ url: "http://a.example/", label: "a.".repeat(200000) }, { url: "http://" + "a.".repeat(200000), label: "www." + "-".repeat(200000) }, ...Array.from({length:20000},(_, i)=>({url:`http://h${i}.top/`,label:"x"}))]);
-  assert.ok(performance.now() - t < 1000);
+
+for (const [url, label, expected] of cases) {
+  test(`${url} [${label ?? "same"}]`, () => assert.deepEqual(types(url, label), expected));
+}
+
+test("the same problem on the same site is reported once", () => {
+  const links = Array.from({ length: 500 }, (_, i) => ({ url: "http://192.0.2.7/" + i, label: "x" }));
+  assert.equal(checkLinks(links).length, 1);
+});
+
+test("hostile input is handled quickly", () => {
+  const start = performance.now();
+  checkLinks([
+    { url: "http://a.example/", label: "a.".repeat(200_000) },
+    { url: "http://" + "a.".repeat(200_000), label: "www." + "-".repeat(200_000) },
+    ...Array.from({ length: 20_000 }, (_, i) => ({ url: `http://h${i}.top/`, label: "x" })),
+  ]);
+  assert.ok(performance.now() - start < 1000);
 });
 
 test("a proven sender may use tracking links for its own site only", () => {

@@ -10,7 +10,7 @@ resource "aws_budgets_budget" "monthly" {
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 
-  # Count what we use even though the credit pays for it. Otherwise it would always show 0.
+  # Counts the real use, even when AWS credits pay for it.
   cost_types {
     include_credit = false
   }

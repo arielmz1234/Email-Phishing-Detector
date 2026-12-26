@@ -125,12 +125,12 @@ cd ../foundation
 terraform destroy
 ```
 
-This leaves the bucket with Terraform's notes, because Terraform didn't create it. Delete it by hand
+This leaves the bucket with Terraform's state, because Terraform didn't create it. Delete it by hand
 last, in the S3 page: **Empty**, then **Delete**.
 
 ## First time in a new AWS account
 
-Terraform keeps its notes (the state) in a private bucket, which has to exist before Terraform runs.
+Terraform keeps its state in a private bucket, which has to exist before Terraform runs.
 Bucket names are unique in the whole world, so choose another one, and write it in both `main.tf`
 files (three places).
 

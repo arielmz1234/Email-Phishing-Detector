@@ -1,5 +1,5 @@
 variable "image_version" {
-  description = "Which version of our image the servers run. It has to be in ECR already."
+  description = "The version of the app's image. It has to be in ECR already."
   type        = string
   default     = "1.0.8"
 }
@@ -8,7 +8,7 @@ data "aws_ecr_repository" "app" {
   name = local.name
 }
 
-# Stops here with an error if the version was never uploaded.
+# Fails early if this version was never uploaded.
 data "aws_ecr_image" "app" {
   repository_name = local.name
   image_tag       = var.image_version
@@ -24,7 +24,6 @@ resource "aws_cloudwatch_log_group" "app" {
   retention_in_days = 7
 }
 
-# The instructions for making a server.
 resource "aws_launch_template" "server" {
   name          = local.name
   image_id      = data.aws_ssm_parameter.linux.insecure_value
@@ -33,7 +32,6 @@ resource "aws_launch_template" "server" {
   vpc_security_group_ids = [aws_security_group.servers.id]
   iam_instance_profile { arn = aws_iam_instance_profile.server.arn }
 
-  # Runs once, when a new server starts.
   user_data = base64encode(templatefile("${path.module}/start-server.sh", {
     image         = "${data.aws_ecr_repository.app.repository_url}@${data.aws_ecr_image.app.image_digest}"
     registry      = split("/", data.aws_ecr_repository.app.repository_url)[0]
@@ -42,17 +40,16 @@ resource "aws_launch_template" "server" {
     report_memory = file("${path.module}/report-memory.sh")
   }))
 
-  # The newer, safer way for a server to get its temporary keys. 2 steps: server, then container.
+  # IMDSv2 only. Two hops, because the app asks for its keys from inside a container.
   metadata_options {
     http_tokens                 = "required"
     http_put_response_hop_limit = 2
   }
 
-  # Lets a server use its full CPU for a while and pay a little extra if it goes on for long.
-  # With "standard" it gets only about 10%, and installing Docker took over 3 minutes.
+  # Full CPU when needed, for a small extra cost. With "standard", installing Docker took over 3 minutes.
   credit_specification { cpu_credits = "unlimited" }
 
-  # Measure the CPU every minute. The free default is every 5 minutes, too slow for an alarm.
+  # CPU numbers every minute. The free default is every 5 minutes, which is too slow for an alarm.
   monitoring { enabled = true }
 
   tag_specifications {
@@ -89,6 +86,6 @@ resource "aws_autoscaling_group" "servers" {
     }
   }
 
-  # A new server needs the way out and its permissions from the first second.
+  # A new server needs the internet and its permissions as soon as it starts.
   depends_on = [aws_route.out, aws_iam_role_policy.server]
 }

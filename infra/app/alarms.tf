@@ -1,4 +1,4 @@
-# Each alarm watches one number and sends an email when it's bad, and another when it's fine again.
+# Each alarm sends an email when its number is bad, and another one when it's fine again.
 locals {
   load_balancer = { LoadBalancer = aws_lb.main.arn_suffix }
   servers       = merge(local.load_balancer, { TargetGroup = aws_lb_target_group.app.arn_suffix })
@@ -86,7 +86,7 @@ resource "aws_cloudwatch_metric_alarm" "main" {
   extended_statistic  = try(each.value.percentile, null)
   comparison_operator = local.comparisons[each.value.is]
   threshold           = each.value.limit
-  period              = 60 # look once a minute
+  period              = 60 # seconds
   evaluation_periods  = each.value.minutes
   treat_missing_data  = try(each.value.no_data, "notBreaching") # no visitors, so no errors
 
@@ -95,7 +95,7 @@ resource "aws_cloudwatch_metric_alarm" "main" {
 }
 
 # Without a database the site still answers 200, so the load balancer sees nothing wrong.
-# This counts the app's own log line, and turns it into a number that an alarm can watch.
+# This turns the app's log line into a number that an alarm can watch.
 resource "aws_cloudwatch_log_metric_filter" "history_not_saved" {
   name           = "history-not-saved"
   log_group_name = aws_cloudwatch_log_group.app.name

@@ -29,15 +29,14 @@ const CREATE_TABLE = `
 
   CREATE INDEX IF NOT EXISTS scans_by_visitor ON scans (visitor_id, checked_at DESC);
 
-  -- PostgreSQL studies the table again after many new rows, to plan its searches. By default it
-  -- reads 30,000 rows, which held up every scan for up to 31 seconds on our small database.
-  -- Our searches always use the index above, so 3,000 rows (300 x 10) are enough.
-  -- The largest number decides, so every column needs it.
+  -- ANALYZE reads 300 rows for each point of the statistics target, so 3,000 rows here and not the
+  -- default 30,000, which is slow on a small database. The largest target decides, so every column
+  -- needs it. The searches always use the index above, so a smaller sample is enough.
   ALTER TABLE scans
     ${COLUMNS.map((name) => `ALTER COLUMN ${name} SET STATISTICS 10`).join(", ")};
 
-  -- It also tidies the new rows, by default only after the table grew by a fifth. On a big table
-  -- that's a lot of work at once, and froze the database for up to 8 seconds. Little and often is lighter.
+  -- VACUUM runs after every 5,000 new rows, and not after the table grew by a fifth. Many short runs
+  -- are lighter than a long one.
   ALTER TABLE scans SET (
     autovacuum_vacuum_insert_scale_factor = 0,
     autovacuum_vacuum_insert_threshold = 5000
@@ -47,13 +46,13 @@ const CREATE_TABLE = `
 // The address, user and password come from the standard PGHOST, PGUSER, PGPASSWORD... variables.
 export function createHistory(log, settings = {}) {
   const pool = new pg.Pool({
-    max: 5, // 10 was tested too, and our small database saved less: see load-test/RESULTS.md
+    max: 5, // with 10, the small database saves fewer scans (load-test/RESULTS.md)
     connectionTimeoutMillis: 3000,
     query_timeout: 3000,
     ...settings,
   });
 
-  // Without this, losing the database connection would stop the whole server.
+  // An unhandled error of an idle connection would stop the whole server.
   pool.on("error", (error) => log("warn", "database connection lost", { reason: error.message }));
 
   let tableReady = null;

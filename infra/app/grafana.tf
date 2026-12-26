@@ -1,5 +1,5 @@
-# The monitoring screen. It has its own small server, so a problem there can't hurt the site.
-# It keeps nothing: the numbers and logs are in CloudWatch, and the dashboard is a file here.
+# Grafana has its own small server, so a problem there can't hurt the site. It stores nothing: the numbers
+# and logs are in CloudWatch, and the dashboard is a file in this project.
 resource "aws_instance" "grafana" {
   ami                    = data.aws_ssm_parameter.linux.insecure_value
   instance_type          = "t3.micro"
@@ -8,7 +8,7 @@ resource "aws_instance" "grafana" {
   iam_instance_profile   = aws_iam_instance_profile.grafana.name
   tags                   = { Name = "${local.name}-grafana" }
 
-  # gzip, because the instructions for a new server can't be over 16 KB.
+  # Compressed, because user data is limited to 16 KB.
   user_data_base64 = base64gzip(templatefile("${path.module}/start-grafana.sh", {
     data_source   = file("${path.module}/grafana/data-source.yaml")
     folder        = file("${path.module}/grafana/folder.yaml")
@@ -18,9 +18,9 @@ resource "aws_instance" "grafana" {
       target_group  = aws_lb_target_group.app.arn_suffix
       log_group     = aws_cloudwatch_log_group.app.name
       log_group_arn = aws_cloudwatch_log_group.app.arn
-      events        = aws_cloudwatch_log_group.happened.name
-      # Built by hand, so Terraform knows it before the log exists and sees that Grafana must be replaced.
-      events_arn = replace(aws_cloudwatch_log_group.app.arn, aws_cloudwatch_log_group.app.name, aws_cloudwatch_log_group.happened.name)
+      events        = aws_cloudwatch_log_group.events.name
+      # Built from the other ARN, so Terraform knows it before the log group exists.
+      events_arn = replace(aws_cloudwatch_log_group.app.arn, aws_cloudwatch_log_group.app.name, aws_cloudwatch_log_group.events.name)
     })
   }))
   user_data_replace_on_change = true # a changed dashboard means a new server
@@ -33,11 +33,11 @@ resource "aws_instance" "grafana" {
   # A newer Linux isn't a reason to replace this server.
   lifecycle { ignore_changes = [ami] }
 
-  # Its first job is to download Grafana, so the way out must be ready.
+  # It downloads Grafana as soon as it starts, so it needs the internet.
   depends_on = [aws_route.out, aws_vpc_security_group_egress_rule.grafana_to_aws, aws_iam_role_policy.grafana]
 }
 
-# Nobody can connect in, not even the load balancer. The way in is a tunnel through AWS.
+# No inbound rules. The only access is a Session Manager tunnel.
 resource "aws_security_group" "grafana" {
   name        = "${local.name}-grafana"
   description = "The monitoring server. No way in, only out to AWS"
@@ -63,8 +63,7 @@ resource "aws_iam_instance_profile" "grafana" {
   role = aws_iam_role.grafana.name
 }
 
-# Reading, plus reporting its own memory. It can't change anything else, and it can't see the
-# database password.
+# Reads the monitoring data and reports the server's memory. It has no access to the database password.
 resource "aws_iam_role_policy" "grafana" {
   name = "read-monitoring"
   role = aws_iam_role.grafana.id
@@ -76,7 +75,7 @@ resource "aws_iam_role_policy" "grafana" {
         Effect    = "Allow"
         Action    = "cloudwatch:PutMetricData"
         Resource  = "*"
-        Condition = { StringEquals = { "cloudwatch:namespace" = local.name } } # only under our own name
+        Condition = { StringEquals = { "cloudwatch:namespace" = local.name } } # only this project's metrics
       },
       {
         Sid    = "ReadNumbersAndAlarms"
@@ -87,13 +86,13 @@ resource "aws_iam_role_policy" "grafana" {
           "cloudwatch:DescribeAlarms",
           "cloudwatch:DescribeAlarmHistory",
         ]
-        Resource = "*" # AWS doesn't allow limiting most of these
+        Resource = "*" # AWS doesn't allow limiting most of these actions
       },
       {
         Sid      = "SearchOurLogs"
         Effect   = "Allow"
         Action   = "logs:StartQuery"
-        Resource = ["${aws_cloudwatch_log_group.app.arn}:*", "${aws_cloudwatch_log_group.happened.arn}:*"]
+        Resource = ["${aws_cloudwatch_log_group.app.arn}:*", "${aws_cloudwatch_log_group.events.arn}:*"]
       },
       {
         Sid      = "GetTheSearchResults"

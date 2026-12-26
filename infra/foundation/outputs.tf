@@ -1,4 +1,4 @@
-# What the app project needs to know about this one.
+# Used by the app project.
 output "vpc_id" {
   value = aws_vpc.main.id
 }
@@ -20,7 +20,7 @@ output "database" {
     host              = aws_db_instance.main.address
     name              = aws_db_instance.main.db_name
     security_group_id = aws_security_group.database.id
-    secret_arn        = aws_db_instance.main.master_user_secret[0].secret_arn # its address, not the password
+    secret_arn        = aws_db_instance.main.master_user_secret[0].secret_arn # the secret's ID, not the password
   }
 }
 

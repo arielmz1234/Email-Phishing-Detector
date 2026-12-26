@@ -1,4 +1,4 @@
-# The badge our servers wear. AWS gives them temporary keys by itself, so no key is saved anywhere.
+# The role of the app servers. AWS gives them temporary keys, so no key is saved anywhere.
 resource "aws_iam_role" "server" {
   name = "${local.name}-server"
   assume_role_policy = jsonencode({
@@ -16,7 +16,7 @@ resource "aws_iam_instance_profile" "server" {
   role = aws_iam_role.server.name
 }
 
-# Only what the app needs, and only on our own things.
+# Only what the app needs, and only on this project's resources.
 resource "aws_iam_role_policy" "server" {
   name = "app"
   role = aws_iam_role.server.id
@@ -40,7 +40,7 @@ resource "aws_iam_role_policy" "server" {
         Effect    = "Allow"
         Action    = "cloudwatch:PutMetricData"
         Resource  = "*"
-        Condition = { StringEquals = { "cloudwatch:namespace" = local.name } } # only under our own name
+        Condition = { StringEquals = { "cloudwatch:namespace" = local.name } } # only this project's metrics
       },
       {
         Sid      = "DownloadTheImage"
@@ -52,13 +52,13 @@ resource "aws_iam_role_policy" "server" {
         Sid      = "SignInToTheImageStorage"
         Effect   = "Allow"
         Action   = "ecr:GetAuthorizationToken"
-        Resource = "*" # AWS doesn't allow limiting this one
+        Resource = "*" # AWS doesn't allow limiting this action
       },
     ]
   })
 }
 
-# Lets me open a terminal on a server through AWS (Session Manager), without an open port or SSH key.
+# Allows a terminal on a server through Session Manager, without an open port or an SSH key.
 resource "aws_iam_role_policy_attachment" "session_manager" {
   role       = aws_iam_role.server.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"

@@ -1,10 +1,7 @@
 import { createHash } from "node:crypto";
 import { sameSite, siteOf } from "./checkLinks.js";
 import { isLikelyPhishing } from "./score.js";
-import BRANDS from "./data/brands.json" with { type: "json" };
-import COMMON_SITES from "./data/commonSites.json" with { type: "json" };
-
-const TRUSTED = [...Object.values(BRANDS).flat(), ...COMMON_SITES];
+import { TRUSTED_SITES } from "./trustedSites.js";
 
 // Collects what the history needs in order to compare this email with others.
 export function findClues(rawEmail, { links, senderAddress, senderCheck }, linkFindings, score) {
@@ -12,9 +9,9 @@ export function findClues(rawEmail, { links, senderAddress, senderCheck }, linkF
   const sites = [...new Set(links.map(({ url }) => siteOf(url)).filter(Boolean))].slice(0, 100);
   const alreadyCaught = new Set(linkFindings.map(({ url }) => siteOf(url)));
 
-  // Scam emails also link to honest sites, so never learn a well-known one. An unproven sender
-  // may be a fake copy of an honest company, so its site isn't learned either.
-  const honest = isSenderProven ? TRUSTED : [...TRUSTED, senderAddress.split("@").at(-1)];
+  // Scam emails also link to honest sites, so well-known ones are never remembered as bad. Neither is
+  // the site of an unproven sender, because the email may only pretend to come from there.
+  const honest = [...TRUSTED_SITES, ...(isSenderProven ? [] : [senderAddress.split("@").at(-1)])];
   const isHonest = (site) => honest.some((name) => sameSite(site, name));
 
   const wasPhishing = isLikelyPhishing(score);

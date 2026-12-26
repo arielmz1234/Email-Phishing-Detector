@@ -13,14 +13,8 @@ export async function parseEmail(rawEmail) {
   const email = rawEmail.trim();
   const firstBlock = email.split(/\r?\n\r?\n/)[0];
 
-  let input;
-  if (HEADER.test(firstBlock)) {
-    input = email;
-  } else {
-    // An empty line at the top means "no headers, this is all body".
-    input = "\n" + email;
-  }
-  const mail = await PostalMime.parse(input);
+  // Pasted text has no headers. An empty line at the top tells the parser that it's all body.
+  const mail = await PostalMime.parse(HEADER.test(firstBlock) ? email : "\n" + email);
   if ((mail.html?.length ?? 0) + (mail.text?.length ?? 0) > MAX_TEXT) {
     throw Object.assign(new Error("The email has too much text"), { code: "EMAXTEXT" });
   }

@@ -215,4 +215,4 @@ test changes it very quickly. The same work took 0.15 seconds on a normal comput
 ## Ideas, not done yet
 
 - A limit for each visitor, so one person can't fill all the places.
-- A database with 2 GB of memory. It costs more, and with these results it isn't needed yet.
+- A bigger database machine, because the small one is what limits the site.

@@ -1,7 +1,7 @@
 import { domainToUnicode } from "node:url";
-import { parse } from "tldts";
 import BRANDS from "./data/brands.json" with { type: "json" };
 import FREE_MAIL from "./data/freeMail.json" with { type: "json" };
+import { isSharedService } from "./checkLinks.js";
 import { brandIn, imitatedBrand, isRealSite, misspelledBrand, withoutDisguise, wordsOf } from "./imitatedBrand.js";
 
 // "Claude Martin" is probably a person, and every WordPress site sends its emails as "WordPress".
@@ -22,10 +22,8 @@ export function checkSender({ senderName, senderAddress, senderCheck }) {
   const domain = (domainToUnicode(rawDomain) || rawDomain).replace(/\.invalid$/, "");
   const name = senderName.toLowerCase().slice(0, 200);
 
-  // Companies write from their own address. These are free ones, like name.onmicrosoft.com.
-  // service.gov.uk is shared too, but only by the government.
-  const { isPrivate, publicSuffix } = parse(domain, { allowPrivateDomains: true });
-  const isShared = domain.endsWith(".onmicrosoft.com") || (isPrivate && !/\.gov(\.|$)/.test("." + publicSuffix));
+  // Companies write from their own domain, and not from a shared one like name.onmicrosoft.com.
+  const isShared = domain.endsWith(".onmicrosoft.com") || isSharedService(domain);
   if (isShared) {
     findings.push({
       type: "shared_sender",

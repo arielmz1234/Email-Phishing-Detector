@@ -3,9 +3,9 @@ import { Worker } from "node:worker_threads";
 
 export class TooComplexError extends Error {}
 
-// Scans run in separate threads, so a difficult email can't freeze the whole server. Each thread
-// loads our code once and then scans one email after another. Loading it takes 100 times longer
-// than a scan. Two threads, because our small AWS servers have two processors.
+// Scans run in worker threads, so a difficult email can't freeze the server. The threads are reused,
+// because loading the code takes about 100 times longer than a scan. There are two, one for each
+// processor of the AWS servers.
 const free = [startThread(), startThread()];
 const waiting = [];
 
@@ -16,7 +16,7 @@ export async function runScan(rawEmail, timeLimit = 5000) {
   try {
     answer = await ask(thread, rawEmail, timeLimit);
   } catch (error) {
-    thread.terminate(); // it's stuck or broken, so a new one takes its place
+    thread.terminate(); // stuck or broken, so a new one replaces it
     thread = startThread();
     const isEmailsFault = error.name === "AbortError" || error.code === "ERR_WORKER_OUT_OF_MEMORY";
     throw isEmailsFault ? new TooComplexError("The scan needed too much time or memory") : error;

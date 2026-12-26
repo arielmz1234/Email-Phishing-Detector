@@ -1,16 +1,13 @@
 import { parse } from "tldts";
-import BRANDS from "./data/brands.json" with { type: "json" };
-import COMMON_SITES from "./data/commonSites.json" with { type: "json" };
-import { sumPoints, addPoints, isLikelyPhishing, verdictFor } from "./score.js";
+import { addPoints, isLikelyPhishing, rate } from "./score.js";
+import { TRUSTED_SITES } from "./trustedSites.js";
 
-// About 128,000 phishing sites that are online right now, updated every day (destroylist, MIT).
+// About 128,000 phishing sites that are online now (destroylist, MIT License).
 const LIST =
   "https://raw.githubusercontent.com/phishdestroy/destroylist/main/rootlist/formats/primary_active/domains.txt";
 const SIX_HOURS = 6 * 60 * 60 * 1000;
-const HONEST = new Set([...Object.values(BRANDS).flat(), ...COMMON_SITES]);
 
-// Keeps the list in memory and compares links with it here, so no address from an email is ever
-// sent to anyone.
+// Keeps the list in memory and compares links locally, so no address from an email is sent anywhere.
 export function createKnownSites(log, url = LIST) {
   let sites = new Set();
 
@@ -19,7 +16,7 @@ export function createKnownSites(log, url = LIST) {
       const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
       if (!response.ok) throw new Error(`status ${response.status}`);
       const lines = (await response.text()).split("\n").map((line) => line.trim().toLowerCase());
-      const names = lines.filter((line) => line && !line.startsWith("#") && !HONEST.has(line));
+      const names = lines.filter((line) => line && !line.startsWith("#") && !TRUSTED_SITES.has(line));
       if (names.length < 10_000) throw new Error("the list is too short");
       sites = new Set(names);
       log("info", "phishing sites updated", { sites: sites.size });
@@ -47,12 +44,12 @@ export function addKnownSiteCheck({ clues, ...result }, knownBadSites) {
       details: [site],
     })),
   });
-  const score = Math.min(result.score + sumPoints(findings), 100);
+  const { score, verdict } = rate(findings, result.score);
 
   return {
     ...result,
     score,
-    verdict: verdictFor(score),
+    verdict,
     findings: [...findings, ...result.findings],
     clues: { ...clues, wasPhishing: isLikelyPhishing(score) },
   };

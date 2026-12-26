@@ -17,7 +17,7 @@ resource "aws_lb_listener" "http" {
   }
 }
 
-# The list of servers that can get requests. The Auto Scaling Group keeps it up to date.
+# The Auto Scaling Group adds and removes the servers in this list.
 resource "aws_lb_target_group" "app" {
   name                 = local.name
   vpc_id               = local.foundation.vpc_id
@@ -25,7 +25,7 @@ resource "aws_lb_target_group" "app" {
   protocol             = "HTTP"
   deregistration_delay = 20 # seconds to finish open requests before a server leaves
 
-  # Asks every server "are you alive?" every 10 seconds. Two failures in a row: no more requests.
+  # A server that fails twice in a row gets no more requests.
   health_check {
     path                = "/health"
     interval            = 10

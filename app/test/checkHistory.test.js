@@ -30,13 +30,13 @@ const phishing = (links, from = "help@paypa1.example", dmarc = "none") =>
       `Your account will be suspended. Verify your password now: ${links}`
   );
 
-test("a likely phishing email teaches us its unnoticed links", async () => {
+test("the unnoticed links of a likely phishing email are remembered", async () => {
   const { score, clues } = await phishing("https://evil.example/a https://evil.example/b http://192.0.2.7/");
   assert.ok(score >= 60);
   assert.deepEqual(clues.newBadSites, ["evil.example"]); // the IP address was already caught
 });
 
-test("honest sites in a phishing email are never learned", async () => {
+test("honest sites in a phishing email are never remembered", async () => {
   const links = "https://www.paypal.com/ https://m.facebook.com/x https://youtube.com/";
   assert.deepEqual((await phishing(links)).clues.newBadSites, []);
 
@@ -46,7 +46,7 @@ test("honest sites in a phishing email are never learned", async () => {
   assert.deepEqual(clues.newBadSites, []);
 });
 
-test("an email that isn't likely phishing teaches nothing", async () => {
+test("nothing is remembered from an email that isn't likely phishing", async () => {
   const { clues } = await scanEmail("From: a@example.com\n\nhttps://menu.example/");
   assert.deepEqual(clues.sites, ["menu.example"]);
   assert.deepEqual(clues.newBadSites, []);

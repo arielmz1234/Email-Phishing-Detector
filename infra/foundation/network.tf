@@ -37,7 +37,7 @@ resource "aws_internet_gateway" "main" {
   tags   = { Name = local.name }
 }
 
-# This one line is what makes a subnet "public": everything unknown goes to the internet.
+# The route to the internet gateway is what makes a subnet public.
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
   route {
@@ -53,8 +53,7 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-# The servers have no way out yet. The app project adds the NAT Gateway, because it costs money
-# every hour.
+# The app project adds the route to the internet, because the NAT Gateway costs money every hour.
 resource "aws_route_table" "servers" {
   for_each = local.zones
   vpc_id   = aws_vpc.main.id
@@ -67,7 +66,7 @@ resource "aws_route_table_association" "servers" {
   route_table_id = aws_route_table.servers[each.key].id
 }
 
-# A free private road to S3. ECR keeps images there, so downloads don't pay for the NAT Gateway.
+# A free private route to S3, where ECR keeps the images, so downloads don't go through the NAT Gateway.
 resource "aws_vpc_endpoint" "s3" {
   vpc_id          = aws_vpc.main.id
   service_name    = "com.amazonaws.eu-north-1.s3"

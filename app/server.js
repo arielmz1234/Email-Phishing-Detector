@@ -14,10 +14,10 @@ const server = createApp(log, history, knownSites).listen(port, () => {
   log("info", "server started", { port });
 });
 
-// The load balancer reuses connections for 60 seconds, so we must keep them open longer.
+// The load balancer reuses connections for 60 seconds, so they have to stay open longer than that.
 server.keepAliveTimeout = 65_000;
 
-// AWS sends SIGTERM before stopping us: finish the current requests, then exit.
+// Docker sends SIGTERM before it stops the app. Finish the open requests first.
 process.on("SIGTERM", () => {
   log("info", "server stopping");
   server.close(async () => {

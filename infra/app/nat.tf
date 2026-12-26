@@ -1,4 +1,4 @@
-# The way out for our private servers. Nobody outside can start a connection in through it.
+# Lets the private servers reach the internet. Nobody outside can start a connection to them.
 variable "nat_in_every_zone" {
   description = "One NAT Gateway per zone. Safer if a zone fails, but costs double."
   type        = bool

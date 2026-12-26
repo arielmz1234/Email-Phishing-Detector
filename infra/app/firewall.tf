@@ -1,4 +1,4 @@
-# Internet -> CloudFront -> load balancer -> servers -> database. Each one accepts only the one before it.
+# CloudFront -> load balancer -> servers -> database. Each one accepts connections only from the one before it.
 
 resource "aws_security_group" "load_balancer" {
   name        = "${local.name}-load-balancer"
@@ -54,7 +54,7 @@ resource "aws_vpc_security_group_ingress_rule" "servers_to_database" {
   to_port                      = 5432
 }
 
-# For AWS's own services: the image, the password, the logs.
+# For AWS's services (image, password, logs) and for the list of phishing sites. Port 443 only.
 resource "aws_vpc_security_group_egress_rule" "servers_to_aws" {
   security_group_id = aws_security_group.servers.id
   cidr_ipv4         = "0.0.0.0/0"

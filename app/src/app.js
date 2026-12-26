@@ -12,10 +12,10 @@ const PUBLIC_FOLDER = fileURLToPath(new URL("../public", import.meta.url));
 
 const MB = 1024 * 1024;
 const MAX_EMAIL = 10 * MB;
-// What one server holds at the same time, scanning and waiting together.
+// Limits for one server, counting emails that are being scanned and emails that wait.
 const MAX_OPEN_SCANS = 40;
 const MAX_OPEN_BYTES = 20 * MB;
-// Scanned emails that wait for the database. They're small, because the email itself is already gone.
+// Results that wait for the database. They're small, because the email itself is no longer in memory.
 const MAX_OPEN_SAVES = 200;
 
 export function createApp(log, history, knownSites) {
@@ -23,12 +23,12 @@ export function createApp(log, history, knownSites) {
 
   app.use(
     helmet({
-      // Without HTTPS, this rule would stop the page from loading its own files.
+      // Locally there's no HTTPS, and this rule would stop the page from loading its own files.
       contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
     })
   );
 
-  // The load balancer calls this every few seconds, so it stays simple and isn't logged.
+  // The load balancer's health check. It comes before the logging, because it runs every few seconds.
   app.get("/health", (req, res) => {
     res.send("ok");
   });
@@ -57,11 +57,11 @@ export function createApp(log, history, knownSites) {
   });
   app.use(express.static(PUBLIC_FOLDER));
 
-  // Refuses before reading the email, because the emails are what fills the memory.
+  // Refuses before the email is read, because emails take most of the memory.
   let openScans = 0;
   let openBytes = 0;
   function limitScans(req, res, next) {
-    // Without a stated size, count it as the biggest email allowed.
+    // An email that doesn't state its size counts as the biggest one allowed.
     const size = Math.min(Number(req.get("content-length") ?? MAX_EMAIL), MAX_EMAIL);
     if (openScans >= MAX_OPEN_SCANS || openBytes + size > MAX_OPEN_BYTES) {
       return res.status(503).json({ error: "We're very busy right now. Please try again in a moment." });
@@ -89,14 +89,15 @@ export function createApp(log, history, knownSites) {
     }
 
     const scanned = await runScan(req.body);
-    // From here only the short result is needed, so a slow database doesn't hold up new emails.
+    // The email isn't needed anymore. Its place is free before the database is used, so a slow
+    // database doesn't hold up new emails.
     req.body = null;
     req.freePlace();
 
     const { clues, ...scan } = addKnownSiteCheck(scanned, knownSites.find(scanned.clues.sites));
     let result = scan;
 
-    // The result matters more than the history, so a database problem doesn't stop the answer.
+    // A database problem must not stop the answer, only the history.
     let isSaved = false;
     openSaves++;
     try {
@@ -130,7 +131,7 @@ export function createApp(log, history, knownSites) {
     res.status(404).json({ error: "Not found" });
   });
 
-  // Express sends every error here. The user gets a simple message, the log gets the details.
+  // The visitor gets a simple message, and the log gets the details.
   app.use((error, req, res, next) => {
     let status = error.status ?? 500;
     let message = "Something went wrong on our side";

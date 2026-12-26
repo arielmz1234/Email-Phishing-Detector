@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { databaseSettings } from "../src/databaseSettings.js";
 
-test("on my computer there are no special settings", () => {
+test("without a secret there are no special settings", () => {
   assert.deepEqual(databaseSettings(""), {});
 });
 

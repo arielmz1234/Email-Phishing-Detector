@@ -15,8 +15,8 @@ END
 dnf install -y docker
 systemctl enable --now docker
 
-# 127.0.0.1 means only this server itself can open Grafana, and the tunnel ends here.
-# So there's no password: whoever gets this far has already signed in to our AWS account.
+# Grafana listens only on 127.0.0.1, where the tunnel ends. There's no password, because opening the
+# tunnel already takes a sign-in to the AWS account.
 docker run --detach --name grafana --restart unless-stopped \
   --publish 127.0.0.1:3000:3000 \
   --memory 700m \

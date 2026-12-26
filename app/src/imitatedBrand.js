@@ -1,7 +1,7 @@
 import BRANDS from "./data/brands.json" with { type: "json" };
-import COMMON_SITES from "./data/commonSites.json" with { type: "json" };
 import REAL_BRAND_SITES from "./data/realBrandSites.json" with { type: "json" };
 import REAL_WORDS from "./data/realWords.json" with { type: "json" };
+import { TRUSTED_SITES } from "./trustedSites.js";
 
 const LOOKALIKES = {
   0: "o", 1: "l", 3: "e", 5: "s", rn: "m", vv: "w",
@@ -20,7 +20,7 @@ const ALL_NAMES = new Set(Object.keys(BRANDS));
 const SHORTEST = Math.min(...[...ALL_NAMES].map((name) => name.length));
 // Short names are too easy to find by accident: "visa" is inside "advisable".
 const LONG_NAMES = [...ALL_NAMES].filter((name) => name.length >= 6 && !EXACT_ONLY.has(name));
-const REAL_SITES = new Set([...Object.values(BRANDS).flat(), ...COMMON_SITES, ...REAL_BRAND_SITES]);
+const REAL_SITES = new Set([...TRUSTED_SITES, ...REAL_BRAND_SITES]);
 const KNOWN_WORDS = new Set([...REAL_WORDS, ...ALL_NAMES]);
 
 const LETTERS_OF_NAMES = LONG_NAMES.map(lettersOf);

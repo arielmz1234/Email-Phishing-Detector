@@ -2,6 +2,7 @@ import POINTS from "./data/points.json" with { type: "json" };
 
 const LIKELY_PHISHING = 60;
 const SUSPICIOUS = 30;
+const HIGHEST = 100;
 
 // Joins the lists of all checks into one. Each kind of finding gets its points only once.
 export function addPoints(findingsByCheck) {
@@ -16,13 +17,15 @@ export function addPoints(findingsByCheck) {
   );
 }
 
-export function sumPoints(findings) {
-  return findings.reduce((sum, finding) => sum + finding.points, 0);
+// Checks that run later add their findings to the score so far.
+export function rate(findings, scoreSoFar = 0) {
+  const score = Math.min(findings.reduce((sum, { points }) => sum + points, scoreSoFar), HIGHEST);
+  return { score, verdict: verdictFor(score) };
 }
 
 export const isLikelyPhishing = (score) => score >= LIKELY_PHISHING;
 
-export function verdictFor(score) {
+function verdictFor(score) {
   if (isLikelyPhishing(score)) return "Likely phishing";
   if (score >= SUSPICIOUS) return "Suspicious";
   return "No strong signs of phishing";

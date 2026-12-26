@@ -25,7 +25,7 @@ provider "aws" {
   }
 }
 
-# Reads what the foundation project created: the network, the database and the image storage.
+# The network, the database and the image storage come from the foundation project.
 data "terraform_remote_state" "foundation" {
   backend = "s3"
   config = {

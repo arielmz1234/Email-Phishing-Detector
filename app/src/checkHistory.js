@@ -1,16 +1,9 @@
-import { addPoints, sumPoints, verdictFor } from "./score.js";
+import { addPoints, rate } from "./score.js";
 
-// The fifth check. It runs last, because it needs the database and the other four don't.
+// Runs after the other checks, because only this one needs the database.
 export function addHistoryCheck(result, past) {
   const findings = addPoints({ history: checkHistory(past) });
-  const score = Math.min(result.score + sumPoints(findings), 100);
-
-  return {
-    ...result,
-    score,
-    verdict: verdictFor(score),
-    findings: [...result.findings, ...findings],
-  };
+  return { ...result, ...rate(findings, result.score), findings: [...result.findings, ...findings] };
 }
 
 function checkHistory({ emailsFromSender, badSites }) {

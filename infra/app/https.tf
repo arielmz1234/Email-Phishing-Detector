@@ -1,4 +1,4 @@
-# CloudFront gives the site a free https:// address and passes every request to the load balancer.
+# CloudFront gives the site a free HTTPS address and passes every request to the load balancer.
 resource "aws_cloudfront_distribution" "main" {
   enabled         = true
   is_ipv6_enabled = true
@@ -24,9 +24,9 @@ resource "aws_cloudfront_distribution" "main" {
     cached_methods         = ["GET", "HEAD"]
     compress               = true
 
-    # Never keep copies: each visitor has a private history.
+    # Nothing is cached, because each visitor has a private history.
     cache_policy_id = data.aws_cloudfront_cache_policy.none.id
-    # Pass everything on, including the visitor's cookie.
+    # Passes everything on, including the visitor's cookie.
     origin_request_policy_id = data.aws_cloudfront_origin_request_policy.everything.id
   }
 
@@ -47,7 +47,7 @@ data "aws_cloudfront_origin_request_policy" "everything" {
   name = "Managed-AllViewer"
 }
 
-# AWS's own list of CloudFront's addresses, which it keeps up to date.
+# CloudFront's addresses, kept up to date by AWS.
 data "aws_ec2_managed_prefix_list" "cloudfront" {
   name = "com.amazonaws.global.cloudfront.origin-facing"
 }

@@ -8,20 +8,20 @@ terraform {
     }
   }
 
-  # Terraform's notes about what it created. infra/README.md explains how the bucket was made.
+  # Terraform's state. infra/README.md explains how to create the bucket.
   backend "s3" {
     bucket       = "phishing-check-terraform-5f38c848"
     key          = "foundation.tfstate"
     region       = "eu-north-1"
     encrypt      = true
-    use_lockfile = true # two people can't change the environment at the same moment
+    use_lockfile = true # only one change at a time
   }
 }
 
 provider "aws" {
   region = "eu-north-1"
 
-  # Every resource gets this label, so it's easy to find what belongs to this project.
+  # Marks every resource, so it's easy to find what belongs to this project.
   default_tags {
     tags = { Project = "phishing-check" }
   }

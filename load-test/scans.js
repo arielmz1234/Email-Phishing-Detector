@@ -1,10 +1,10 @@
-// Sends more and more made-up emails to our own site, and stops by itself when it gets too slow.
+// Sends made-up emails faster and faster, and stops when the site gets too slow. For your own site only.
 import http from "k6/http";
 import exec from "k6/execution";
 import { Rate, Trend } from "k6/metrics";
 
 const SITE = __ENV.SITE;
-if (!SITE) throw new Error("Set SITE to the address of our own site");
+if (!SITE) throw new Error("Set SITE to the site's address");
 
 // Scans per second. Each step lasts a minute, so Grafana gets a number for each one.
 const STEPS = (__ENV.STEPS || "5,10,15,20,25,30,40").split(",").map(Number);

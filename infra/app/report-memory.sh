@@ -1,5 +1,5 @@
-# AWS can't see a server's memory from outside, so this small AWS program reports it every minute.
-# "server" is the name it gets in Grafana. The backslash leaves the server's ID for the program to fill in.
+# EC2 doesn't report memory, so the CloudWatch agent does it every minute. "server" is its name in the
+# dashboards. The backslash leaves the instance ID for the agent to fill in.
 dnf install -y amazon-cloudwatch-agent
 cat > /opt/memory.json <<END
 {

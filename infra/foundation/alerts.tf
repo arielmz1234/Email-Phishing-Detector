@@ -1,5 +1,5 @@
-# Where alarms are sent. It lives here so that the email address is confirmed only once,
-# and not every time the servers are deleted and created again.
+# Where alarms are sent. It's in this project so that the email address is confirmed only once, and not
+# every time the servers are created again.
 resource "aws_sns_topic" "alerts" {
   name = "${local.name}-alerts"
 }
