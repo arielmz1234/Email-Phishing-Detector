@@ -473,21 +473,16 @@ Real words are skipped, so "finance" isn't a bad copy of "binance".
 
 ### Where the points come from
 
-I first gave points by feeling, and that's hard to defend. So I counted how often each sign appears in phishing emails and in honest ones:
+I first gave points by feeling, and that's hard to defend. So I took real phishing emails and honest emails, and counted how often each sign appears in both.
+**The more typical a sign is of phishing, the more points it gets.** A sign that honest emails also have gets only a few.
 
-```
-points = 9 × log2( share in phishing / (share in honest emails + 0.1%) )
-```
-
-Each time a sign is twice as typical of phishing, it gets 9 more points.
-
-| Sign | In phishing | In honest emails | Points |
-| --- | --- | --- | --- |
-| Company's name, but another address | 6.95% | 0.25% | 40 |
-| Website ending common in scams | 3.20% | 0.03% | 40 |
-| Shortened link | 10.35% | 1.20% | 25 |
-| "Act now" | 15.67% | 3.33% | 20 |
-| Link shows one site and goes to another | 5.05% | 3.58% | 5 |
+| Sign | Where it appears | Points |
+| --- | --- | --- |
+| Company's name, but another address | Almost only in phishing | 40 |
+| Website ending common in scams | Almost only in phishing | 40 |
+| Shortened link | Much more in phishing | 25 |
+| "Act now" | More in phishing, but honest emails say it too | 20 |
+| Link shows one site and goes to another | Almost the same in both, because newsletters do it too | 5 |
 
 A few signs were too rare to count, or needed limits, and got points by judgment. The full table says which ones: [`POINTS.md`](app/src/data/POINTS.md).
 
