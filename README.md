@@ -216,7 +216,6 @@ On the left, the green hills are the one-minute tests up to 800 a second, then 5
 - **Why did 700 do worse than 800?** The database slows down in short bursts, and in that minute more emails arrived during one. I repeated both
 speeds four times. 700 was worse twice and 800 was worse twice, so the difference was luck.
 - **Would more database connections help?** I tried, and it got worse. The test is [below](#i-tried-10-connections-and-went-back-to-5).
-- **What I haven't proved:** at 1,000, I suspect the main part of our app, which receives every request alone.
 
 #### The real bottleneck: the small database machine
 
@@ -233,6 +232,8 @@ CloudWatch showed the database's CPU at about 50%, but that's an average of a wh
 For about half a second at a time, the machine had almost nothing left, and 98% of the lost results were around those moments. Our questions were only a small part of its work. It's AWS's smallest database, with 2 cores and 1 GB of memory.
 
 I first suspected PostgreSQL's housekeeping, so I turned it off and on during the same load. The pauses came either way, so that wasn't the reason.
+
+This explains the results that weren't saved. The emails refused at 1,000 are a separate problem. I suspect the main part of our app, which receives every request alone, but I haven't proved it.
 
 #### I tried 10 connections, and went back to 5
 
