@@ -1,5 +1,8 @@
 node_modules/
 
+# The finished page, built from the README
+docs/page/site/
+
 # Secrets
 .env
 .env.*

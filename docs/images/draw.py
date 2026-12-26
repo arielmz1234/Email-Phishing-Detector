@@ -153,6 +153,11 @@ for x, words, tint, note, when in ((280, 'Refused', 'red', '"We\'re very busy"',
 pictures['break'] = (352, svg(352, b))
 
 # --------------------------------------------------------------------------------------------------
+# The page (docs/page) shows the drawings as SVG, so it can move their parts.
+for name, (_, body) in pictures.items():
+    if body.startswith('<svg'):
+        (OUT / f'{name}.svg').write_text(body.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ', 1), encoding='utf-8', newline='\n')
+
 base = PUBLIC.as_uri()
 fonts = ''.join(f'@font-face{{font-family:{name};src:url({base}/fonts/{file}.woff2);font-weight:100 900}}' for name, file in (('Heading', 'hanken-grotesk'), ('Reading', 'source-serif-4'), ('Label', 'geist-mono')))
 html = f'''<!doctype html><meta charset=utf-8><style>{fonts}

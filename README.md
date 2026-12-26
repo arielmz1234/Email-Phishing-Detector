@@ -634,6 +634,6 @@ This project is built for a demo: easy to open, cheap, and easy to delete. For r
 | [`infra`](infra) | Terraform: `foundation` (network, database) and `app` (servers, load balancer, monitoring) |
 | [`load-test`](load-test) | The load test and all its results |
 | [`gmail-addon`](gmail-addon) | About the add-on, and how its pictures are drawn |
-| [`docs`](docs) | The screenshots, and the pictures on this page |
+| [`docs`](docs) | The screenshots, the drawings, and the code that turns this README into a web page |
 
 <sub>Made by Ariel M.</sub>

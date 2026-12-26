@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phishing Check</title>
+    <meta name="description" content="A website and a Gmail add-on that check an email for phishing, running on AWS. How it works, what it costs, and how it was tested." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="page.css" />
+    <noscript><style>.reveal:not(.seen) { visibility: visible; }</style></noscript>
+    <script type="module" src="page.js"></script>
+  </head>
+  <body>
+    <div class="layout">
+      <header>
+        <a class="name" href="#top">phishing check</a>
+        <nav aria-label="Main">
+          <a href="#top">In short</a>
+{{menu}}
+        </nav>
+        <a class="outline-button" href="{{github}}">See the code</a>
+      </header>
+
+      <main>
+        <section id="top">
+          <div class="reveal">
+            <h1 class="rise">Is this email trying to trick you?</h1>
+            <p class="intro">{{introduction}}</p>
+          </div>
+          <div class="row reveal" id="result" data-level="high">
+{{result}}
+          </div>
+{{summary}}
+        </section>
+
+{{chapters}}
+      </main>
+    </div>
+  </body>
+</html>

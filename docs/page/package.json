@@ -1,0 +1,12 @@
+{
+  "name": "phishing-check-page",
+  "description": "Builds the project's GitHub page from the README, in the website's design",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "marked": "18.4.4"
+  }
+}

@@ -18,9 +18,9 @@ export function setUpMotion() {
   for (const name of ["wheel", "touchmove", "keydown", "pointerdown"]) {
     addEventListener(name, () => (clickedPart = null), { passive: true });
   }
-  for (const link of document.querySelectorAll("header a")) {
+  for (const link of document.querySelectorAll('header a[href^="#"]')) {
     link.addEventListener("click", () => {
-      clickedPart = document.querySelector(link.hash);
+      clickedPart = document.getElementById(link.hash.slice(1));
       lightUp(clickedPart);
     });
   }
