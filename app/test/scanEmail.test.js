@@ -36,3 +36,27 @@ test("one weak sign alone is not called suspicious", async () => {
   assert.equal(result.score, 20);
   assert.equal(result.verdict, "No strong signs of phishing");
 });
+
+test("threats and links are found in the plain version and in the HTML one", async () => {
+  const twoVersions = (plain, html) => scanEmail(`From: a@example.com
+Content-Type: multipart/alternative; boundary=X
+
+--X
+Content-Type: text/plain
+
+${plain}
+--X
+Content-Type: text/html
+
+<p>${html}</p>
+--X--`);
+  const harmless = "Hi, see you Sunday";
+  const threat = "Your account will be suspended, verify your password at http://192.0.2.7/login";
+
+  const both = await twoVersions(threat, threat);
+  assert.deepEqual(both.findings.map((finding) => finding.type).sort(), ["asks_secrets", "ip_link", "threat"]);
+  for (const email of [await twoVersions(harmless, threat), await twoVersions(threat, harmless)]) {
+    assert.equal(email.score, both.score);
+  }
+  assert.equal((await twoVersions(harmless, harmless)).score, 0);
+});

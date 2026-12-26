@@ -1,5 +1,5 @@
 import PostalMime from "postal-mime";
-import { parseDocument, DomUtils } from "htmlparser2";
+import { parseDocument, DomUtils, ElementType } from "htmlparser2";
 
 // Without attachments. Gmail cuts messages after 0.1 MB, and huge ones would fill the memory.
 const MAX_TEXT = 2 * 1024 * 1024;
@@ -8,6 +8,9 @@ const HEADER = /^(from|to|subject|date|received|return-path|mime-version):/im;
 
 // Starts with http://, https:// or www., with a name and a dot after the www.
 const WRITTEN_LINK = /(?:https?:\/\/|\bwww\.(?=[^\s.<>"']+\.[^\s.<>"']))[^\s<>"']+/gi;
+
+// These can sit in the middle of a word. Any other tag separates what's before it from what's after it.
+const INSIDE_WORDS = new Set(["b", "em", "font", "i", "mark", "small", "span", "strong", "sub", "sup", "u", "wbr"]);
 
 export async function parseEmail(rawEmail) {
   const email = rawEmail.trim();
@@ -20,21 +23,31 @@ export async function parseEmail(rawEmail) {
   }
 
   const html = parseDocument(mail.html ?? "");
-  const text = mail.text?.trim() || DomUtils.innerText(html).trim();
+  // An email can have a plain version and an HTML one. Mail apps show only one of them, and a scammer
+  // can make them different, so both are checked.
+  const texts = [mail.text ?? "", readHtml(html)].map((text) => text.trim()).filter(Boolean);
 
   return {
     senderName: mail.from?.name ?? "",
     senderAddress: mail.from?.address?.toLowerCase() ?? "",
     senderCheck: readSenderCheck(mail.headers),
     subject: mail.subject ?? "",
-    text,
-    links: findLinks(html, text),
+    texts,
+    links: findLinks(html, texts),
     attachments: mail.attachments.map((file) => ({
       filename: file.filename ?? "unnamed",
       type: file.mimeType,
       size: file.content.byteLength,
     })),
   };
+}
+
+// The text as a person sees it, so two table cells don't become one word.
+function readHtml(node) {
+  if (node.type === ElementType.Text) return node.data;
+  if (node.type === ElementType.Script || node.type === ElementType.Style) return "";
+  const text = (node.children ?? []).map(readHtml).join("");
+  return INSIDE_WORDS.has(node.name) ? text : ` ${text} `;
 }
 
 // The mail provider writes its forgery checks in this header. The first one is the newest.
@@ -53,14 +66,14 @@ function readSenderCheck(headers) {
   return { spf: resultOf("spf"), dkim: resultOf("dkim"), dmarc: resultOf("dmarc") };
 }
 
-function findLinks(html, text) {
+function findLinks(html, texts) {
   const links = DomUtils.getElementsByTagName("a", html)
     .filter((a) => a.attribs.href)
     .map((a) => ({ url: a.attribs.href, label: DomUtils.innerText(a).trim() }));
 
   const seen = new Set(links.flatMap((link) => [link.url, link.label]));
 
-  for (const match of text.match(WRITTEN_LINK) ?? []) {
+  for (const match of texts.flatMap((text) => text.match(WRITTEN_LINK) ?? [])) {
     const written = removeEndPunctuation(match);
     if (seen.has(written)) continue;
     seen.add(written);

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkWording } from "../src/checkWording.js";
 
-const types = (subject, text) => checkWording({ subject, text }).map((f) => f.type);
+const types = (subject, text) => checkWording({ subject, texts: [text] }).map((f) => f.type);
 
 test("finds each kind of pressure", () => {
   assert.deepEqual(

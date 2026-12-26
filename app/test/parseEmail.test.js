@@ -23,7 +23,7 @@ aGVsbG8=
   assert.equal(email.senderName, "PayPal Support");
   assert.equal(email.senderAddress, "support@paypa1.example");
   assert.equal(email.subject, "Urgent");
-  assert.match(email.text, /Log in:/);
+  assert.match(email.texts[0], /Log in:/);
   assert.deepEqual(email.links, [
     { url: "http://192.0.2.7/login", label: "https://www.paypal.com" },
   ]);
@@ -40,10 +40,20 @@ test("finds www addresses without http, once each", async () => {
   ]);
 });
 
+test("neighbours in HTML don't become one word or one address", async () => {
+  const email = await parseEmail(`From: a@example.com
+Content-Type: text/html
+
+<style>p { color: red }</style><!-- note --><table><tr><td>Verify</td><td>your acc<b>ount</b></td></tr></table>
+<p>www.shop.example</p><a href="http://social.example">Facebook</a>`);
+  assert.equal(email.texts[0].replace(/\s+/g, " "), "Verify your account www.shop.example Facebook");
+  assert.deepEqual(email.links.map((link) => link.url), ["http://social.example", "http://www.shop.example"]);
+});
+
 test("keeps all the text when there are no headers", async () => {
   const email = await parseEmail("Your account is locked: visit http://192.0.2.7/login.\n\nThanks");
   assert.equal(email.senderAddress, "");
-  assert.match(email.text, /^Your account is locked/);
+  assert.match(email.texts[0], /^Your account is locked/);
   assert.equal(email.links[0].url, "http://192.0.2.7/login");
 });
 

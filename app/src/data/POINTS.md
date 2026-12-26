@@ -105,6 +105,19 @@ more emails than before. The list of known phishing sites isn't counted.
 - **Some of the other 36 may be real phishing** that was sent to a public list, like "IONOS Support" writing through Apache's lists.
 - The newsletters weren't tested again.
 
+## Version 1.0.9: both versions of an email
+
+Many emails have a plain text version and an HTML one. The words and links of both are checked, because a scammer can make them different.
+We scanned the same emails with 1.0.8 and 1.0.9 on 26 December 2026:
+
+| Emails | How many | Suspicious or worse: 1.0.8 | 1.0.9 | Likely phishing: 1.0.8 | 1.0.9 |
+| --- | --- | --- | --- | --- | --- |
+| Phishing, Nazario 2025 | 481 | 256 | 262 | 120 | 127 |
+| Phishing, a quarter of phishing_pot 2026 | 1,891 | 1,058 | 1,061 | 518 | 520 |
+| Normal, Apache's mailing lists 2026 | 8,091 | 522 | 522 | 10 | 10 |
+
+No normal email got a new sign. The normal emails here include some GitHub notifications, so this only compares the two versions.
+
 ## What we still miss
 
 This part was measured with 1.0.6. About half of the phishing emails in the test get under 30 points. We scanned them again with the full check on

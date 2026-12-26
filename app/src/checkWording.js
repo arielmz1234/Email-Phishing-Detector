@@ -9,10 +9,11 @@ const PATTERNS = Object.entries(GROUPS).map(([type, { message, patterns }]) => (
 }));
 
 // Nobody reads further: Gmail itself hides everything after the first 102 KB of an email.
-const READ_LENGTH = 200_000;
+const READ_LENGTH = 100_000;
 
-export function checkWording({ subject, text }) {
-  const content = `${subject} . ${text.slice(0, READ_LENGTH)}`
+export function checkWording({ subject, texts }) {
+  const content = [subject, ...texts.map((text) => text.slice(0, READ_LENGTH))]
+    .join(" . ")
     .replace(/\p{Cf}/gu, "") // invisible characters, sometimes used to hide words
     .normalize("NFKC") // turns decorative letters into normal ones
     .replace(/\s+/g, " ")
