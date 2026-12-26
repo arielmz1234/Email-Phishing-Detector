@@ -84,20 +84,21 @@ It runs on two AWS servers behind a load balancer, saves its history in PostgreS
 
 ![A day costs 4.04 dollars: NAT Gateway 1.22, database 0.96, load balancer 0.81, two app servers 0.52, Grafana 0.26, CPU and memory numbers 0.18, disks and alarms 0.09](docs/images/cost.png)
 
-Almost all the money is for things that are simply **on**. One more email costs nearly nothing:
+Most of the money is for things that are simply **on**. What an email adds depends mainly on its **size**, so here is what each stop handles for one email, and what a million of them cost:
 
-| Stop on the road | A day, just for being on | A million emails |
-| --- | --- | --- |
-| CloudFront | $0 | $0 up to 10 million requests a month |
-| Load balancer, with its two addresses | $0.81 | Less than $0.01 |
-| The scan itself, on two servers | $0.52 | $0. The servers are already paid for |
-| Database, two copies | $0.96 | Up to $0.43 a month for the space |
-| Logs in CloudWatch | $0 | $0.29 |
-| The way out (NAT), mostly for those logs | $1.22 | $0.03 |
+| Stop on the road | Data for one email | A day, just for being on | A million small emails |
+| --- | --- | --- | --- |
+| CloudFront | 12 KB, the whole email | $0 | $0.22 |
+| Load balancer, with its two addresses | 14 KB, the email and the answer | $0.81 | $0.11 |
+| The scan itself, on two servers | 12 KB, only in memory | $0.52 | Up to $0.04 for extra CPU |
+| Database, two copies | Up to 1.8 KB, only the result | $0.96 | Up to $0.43 for each month we keep them |
+| Logs in CloudWatch | 0.5 KB, never the email's text | $0 | $0.29 |
+| The way out (NAT), mostly for those logs | 0.7 KB | $1.22 | $0.03 |
 
-The second column uses AWS's prices for Stockholm. The third is worked out from data I measured in a test with 460,000 emails.
+**Where these numbers come from:** I measured the sizes in a test with 460,000 small emails, and multiplied them by AWS's prices for Stockholm. 9 in 10 emails were 0.6 KB, and 1 in 10 was about 100 KB, so about 11 KB on average.
 
-- **At 300 emails a second,** being on costs about $0.16 for each million, so the whole price is about **half a dollar for a million emails**.
+- **A million small emails cost about $1.30** at 300 a second. That includes about $0.16 for the hour that everything is on, and one month of keeping the results.
+- **Bigger emails cost more in only two places,** because only CloudFront and the load balancer carry the whole email. For a million emails of 1 MB, they'd be about $20 and $8. I worked that out from the prices and didn't test it.
 - **It would pass the $100 budget if it stayed on for a whole month** (about $123). So the project is split in two: I delete the expensive part when I finish, and the history stays.
 - **Paused, it costs about $0.18 a day.**
 

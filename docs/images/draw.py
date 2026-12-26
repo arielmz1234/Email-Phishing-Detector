@@ -121,7 +121,7 @@ c = title('What a day costs: $4.04', 'With everything on. Prices for Stockholm, 
 for i, (name, price) in enumerate(COST):
     y, w = 102 + i * 42, 580 * price / 1.22
     c += text(32, y + 21, name, 16) + (f'<path d="M280 {y}h{w - 4:.1f}a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4h-{w - 4:.1f}z" fill="{BLUE}"/>' if price else '')
-    c += text(290 + w, y + 21, f'${price:.2f}' if price else 'free at our size', 16)
+    c += text(290 + w, y + 21, f'${price:.2f}' if price else 'only when emails come', 16)
 pictures['cost'] = (460, svg(460, c))
 
 LIGHT_BLUE = '#8fbdf0'
