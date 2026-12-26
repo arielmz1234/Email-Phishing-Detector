@@ -469,6 +469,43 @@ They're at least 4 times more common in a list of 393,000 phishing sites than in
 
 Real words are skipped, so "finance" isn't a bad copy of "binance".
 
+#### How two names are compared
+
+We look for the **fewest mistakes** that turn one name into the other. The code fills a small table, one letter at a time. Here is `paypla` against `paypal`:
+
+| | start | p | a | y | p | a | l |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **start** | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| **p** | 1 | 0 | 1 | 2 | 3 | 4 | 5 |
+| **a** | 2 | 1 | 0 | 1 | 2 | 3 | 4 |
+| **y** | 3 | 2 | 1 | 0 | 1 | 2 | 3 |
+| **p** | 4 | 3 | 2 | 1 | **0** | 1 | 2 |
+| **l** | 5 | 4 | 3 | 2 | 1 | 1 | 1 |
+| **a** | 6 | 5 | 4 | 3 | 2 | 1 | **1** |
+
+Each box says how many mistakes there are **up to that letter**. "payp" is the same in both, so its box is 0. The last two letters are swapped, and that's one mistake, so the answer in the last box is **1**. PayPal has 6 letters, one mistake is allowed, and it's caught.
+
+**Why this way?** The simpler ways miss common tricks:
+
+| Way to compare | `netfilx` (swapped) | `netflx` (missing letter) |
+| --- | --- | --- |
+| Letter by letter, in the same place | 2 mistakes, missed | Can't compare different lengths |
+| Levenshtein, which doesn't know swaps | 2 mistakes, missed | 1 mistake, caught |
+| **Damerau-Levenshtein, ours** | **1 mistake, caught** | **1 mistake, caught** |
+
+**Why is it fast?** Most names are so different that we never fill the table. Each word is compared with 261 company names, and three quick checks save the work:
+
+1. **Length.** If one name is much longer, it can't be a small mistake.
+2. **Which letters they have.** The letters of each name are kept as one number, so comparing two names is one quick step. Too many different letters, and we move on.
+3. **Stop early.** While filling the table, we stop as soon as there are too many mistakes.
+
+| One word against all 261 names | Time |
+| --- | --- |
+| The full table every time | 340 millionths of a second |
+| **With the three checks** | **5 millionths of a second, about 60 times faster** |
+
+Fewer than 1 in 100 pairs reach the table. I timed this on my computer, with 462 words.
+
 ### Where the points come from
 
 I first gave points by feeling, and that's hard to defend. So I took real phishing emails and honest emails, and counted how often each sign appears in both.
