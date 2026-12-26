@@ -525,17 +525,17 @@ This project is built for a demo: easy to open, cheap, and easy to delete. For r
 | Today | In production | Why |
 | --- | --- | --- |
 | Up to 5 database connections from each server, and results saved one by one | More connections, and saving many results together | In the load tests, saving was the first thing that couldn't keep up |
-| One NAT Gateway | A NAT in every zone | If its zone fails, the site still works, but the other server can't send logs. **I kept one to save money:** a second costs about $37 a month |
+| One NAT Gateway | A NAT in every zone | If its zone fails, the site still works, but the other server can't send logs |
 | The app uses the database's main user | A smaller user, only for this table | If the app is hacked, less can be damaged |
-| CloudFront's free address, which changes | A domain of our own | One link that never changes, for people and for the add-on. **Also about money:** a domain costs about $15 a year, and AWS's free plan doesn't sell them |
-| HTTPS up to CloudFront, and HTTP from there to the load balancer | A certificate for our domain on the load balancer too | The email is encrypted on the whole road to AWS's load balancer. It needs the domain first |
+| CloudFront's free address, which changes | A domain of our own | One link that never changes, for people and for the add-on |
+| HTTPS up to CloudFront, and HTTP from there to the load balancer | A certificate for our domain on the load balancer too | The email is encrypted on the whole road to the load balancer |
 | You paste the add-on's code | The add-on approved by Google, in its store | One click to install, and updates arrive by themselves |
 | No privacy policy, and results are kept forever | A page that says what we save, and old results deleted after a fixed time | Google asks for the page, and people should know |
 | A public GitHub repo, so you can read it | A private one, where every change is reviewed | Attackers could read our word lists and points, and write around them |
 | I run the tests, upload the image and run Terraform by hand | GitHub Actions does it after every approved change | Nobody forgets a step |
-| One AWS account for everything | One for testing and one for the real site | A mistake in a test can't hurt real users. **Also about money:** a second full site costs about $123 a month |
+| One AWS account for everything | One for testing and one for the real site | A mistake in a test can't hurt real users |
 | Backups for 1 day, and a database that can be deleted | Backups for 30 days, and protection from deletion | The standby copy also copies mistakes, so it isn't a backup |
-| Exactly two servers, as the assignment asks | Automatic scaling, from two and up | More visitors get more servers. Each extra one costs about $8 a month |
+| Exactly two servers, as the assignment asks | Automatic scaling, from two and up | More visitors get more servers |
 | Alarms go to my email | Alarms go to a phone, and to whoever is on duty | Nobody reads emails at 3 in the morning |
 
 ---
