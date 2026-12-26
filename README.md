@@ -412,7 +412,7 @@ Indicators found: 8
 | PostgreSQL on RDS | MySQL on RDS | It's comfortable for saving a list of warning signs that changes from email to email (both would work the same) |
 | A standby copy of the database | A single copy | The history survives when a zone fails |
 | CloudFront for HTTPS | A certificate on the load balancer | A free `https://` address without buying a domain |
-| IAM roles, Secrets Manager, Session Manager | Keys, passwords in files, SSH | No secret to leak, and no open door |
+| IAM roles, Secrets Manager, Session Manager | Keys, passwords in files, SSH | Amazon creates the keys and the password, keeps them safe and replaces them by itself. So there's no secret in our code to leak, and no open door |
 | CloudWatch, with Grafana as an extra | Datadog | AWS already collects everything, and there's no other account |
 | Two Terraform projects | One | The slow database is ready in advance, and the expensive part can be deleted every night |
 | Making the scan lighter | More servers | It was free, and it fixed the real problem |
