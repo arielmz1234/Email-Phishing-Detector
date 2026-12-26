@@ -144,6 +144,14 @@ for i, (version, change, short, short_note, long, long_note) in enumerate(STORY)
         l += text(222 + w + 42 if speed else 212, top + 13, note, 14, color=INK)
 pictures['limit'] = (565, svg(565, l))
 
+# --- Why it breaks ------------------------------------------------------------------------------
+b = title('Why it breaks: two lines fill up', 'One of our two servers, when the site gets 1,000 emails a second.')
+road = [('Emails arrive', None, '500 a second'), ('40 places', 'indigo', 'waiting for a scan'), ('200 places', 'green', 'waiting to be saved'), ('5 connections', 'green', 'to the database')]
+b += ''.join(box(32 + i * 248, 110, 192, 64, a, c, n) for i, (a, c, n) in enumerate(road)) + ''.join(path(f'M{224 + i * 248} 142H{276 + i * 248}') for i in range(3))
+for x, words, tint, note, when in ((280, 'Refused', 'red', '"We\'re very busy"', '7% at 1,000 a second'), (528, 'Score only', 'amber', 'it isn\'t saved', '0.5% at 400, 14% at 1,000')):
+    b += path(f'M{x + 96} 174V230') + text(x + 110, 208, 'no room', 14, color=MUTED) + box(x, 232, 192, 64, words, tint, note) + text(x + 96, 322, when, 14, color=MUTED, anchor='middle')
+pictures['break'] = (352, svg(352, b))
+
 # --------------------------------------------------------------------------------------------------
 base = PUBLIC.as_uri()
 fonts = ''.join(f'@font-face{{font-family:{name};src:url({base}/fonts/{file}.woff2);font-weight:100 900}}' for name, file in (('Heading', 'hanken-grotesk'), ('Reading', 'source-serif-4'), ('Label', 'geist-mono')))

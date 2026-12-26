@@ -192,11 +192,29 @@ ALTER TABLE scans SET (
 | 800 | 1 minute | 0 | 2% |
 | **1,000** | stopped after 16 seconds | **7%** | 14% |
 
-Even at 1,000 a second no server fell. The site answered "We're very busy right now. Please try again in a moment" to the ones it couldn't take.
+Even at 1,000 a second no server crashed. The ones it couldn't take got "We're very busy right now. Please try again in a moment", and after the test the site worked again by itself.
 
-![Requests per minute and response time during this test. The small red bump is the 1,000 a second that broke it](docs/screenshots/12-cloudwatch-visitors.png)
+#### Why it breaks
 
-The unsaved ones come in short bursts, so 700 happened to do worse than 800. What runs out first now is saving to the database. All 10 connections were busy while its CPU was only at 50%, so more connections are the next thing I'd try.
+**Emails arrive faster than they leave, so lines form.** Each line has a limit on purpose, because an endless line would fill the memory and make everyone wait.
+
+![An email first takes one of 40 places to be scanned, then one of 200 places to be saved, and then one of 5 connections to the database. Without room in the first line it's refused, and without room in the second it gets a score that isn't saved](docs/images/break.png)
+
+**1. Usually there's almost no line.** Our server answers in about 9 ms. Even with 500 emails a second on each server, only about 5 would be inside at the same moment (500 × 0.009).
+
+**2. From 400 a second, saving falls behind.** Sometimes the database slows down for a second or two. At 600 a second, each server gets 300 new results every second. If saving stops, its 200 places are full in less than a second. The next people get their score, but it isn't saved.
+
+**3. At 1,000, new emails are refused too.** Now the answers themselves were slow: half of them took over 339 ms and not 9. With 500 emails a second on each server, that's about 170 emails inside at once, in both lines together (500 × 0.339). The 40 places for scanning filled up, and 7% were refused.
+
+The same test in CloudWatch:
+
+![Requests per minute and response time during this test. The green line shows three hills: up to 800 a second, then 600, then 400. The small red bump is the 1,000 a second that broke it](docs/screenshots/12-cloudwatch-visitors.png)
+
+On the left, the green hills are the one-minute tests up to 800 a second, then 5 minutes at 600, and 5 minutes at 400. The **small red bump** after the first hill is the 1,000: people who were refused. On the right, the answers were slowest at that same moment.
+
+- **Why did 700 do worse than 800?** The database slows down in short bursts, and in that minute more emails arrived during one.
+- **Is the database too small?** It doesn't look like it. Its CPU reached only about 50%, while all 10 connections to it were open. So I'd first try more connections, and saving many results in one command.
+- **What I haven't proved:** the bursts often come 15 seconds apart, like PostgreSQL's housekeeping, so that's my main suspect. At 1,000, I suspect the main part of our app, which receives every request alone.
 
 <details>
 <summary><b>How the test works, and with which emails</b></summary>
