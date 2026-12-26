@@ -59,14 +59,14 @@ pictures['header'] = (380, f'''<div class="frame"><div>
 </div></div>''')
 
 # --- One email's way through the scan -----------------------------------------------------------
-top = [('1 Arrives', 'takes 1 of 40 places'), ('2 Is it text?', 'or PDF, Word, zip...'), ('3 A thread', '2 are always ready'), ('4 Read it', 'sender, links, text')]
+top = [('1 Arrives', 'takes 1 of 40 places'), ('2 Is it text?', 'or PDF, Word, zip...'), ('3 Gets a worker', '2 wait for emails'), ('4 Read it', 'sender, links, text')]
 row = ''.join(box(32 + i * 248, 110, 192, 64, a, None, b) for i, (a, b) in enumerate(top))
 row += ''.join(path(f'M{224 + i * 248} 142H{276 + i * 248}') for i in range(3))
-checks = [('5 Sender', 'red', 'Who really sent it?'), ('6 Links', 'purple', 'Where do they go?'), ('7 Wording', 'indigo', 'Pressure, threats...'), ('8 Attachments', 'blue', 'Can they do harm?')]
+checks = [('5 Sender', 'red', 'Who really sent it?'), ('6 Links', 'purple', 'our own lists'), ('7 Wording', 'indigo', 'Pressure, threats...'), ('8 Attachments', 'blue', 'Can they do harm?')]
 row += ''.join(box(32 + i * 248, 250, 192, 64, a, c, b) for i, (a, c, b) in enumerate(checks))
 row += path('M872 174V212H128', False) + ''.join(path(f'M{128 + i * 248} 212V248') for i in range(4))
 row += ''.join(path(f'M{128 + i * 248} 314V350', False) for i in range(4)) + path('M872 350H128', False) + path('M128 350V388')
-last = [('9 Points', 'green', 'each kind counts once'), ('10 Live list', 'purple', '128,000 bad sites'), ('11 History', 'amber', 'what you got before'), ('12 Score', 'green', '0 to 100, then saved')]
+last = [('9 Points', 'green', 'each kind counts once'), ('10 Links again', 'purple', 'live list of 128,000'), ('11 History', 'amber', 'what you got before'), ('12 Score', 'green', '0 to 100, then saved')]
 row += ''.join(box(32 + i * 248, 390, 192, 64, a, c, b) for i, (a, c, b) in enumerate(last))
 row += ''.join(path(f'M{224 + i * 248} 422H{276 + i * 248}') for i in range(3))
 pictures['scan'] = (490, svg(490, title('What happens inside the scan', 'Twelve small steps. For a small email, steps 3 to 9 take about half a millisecond.'), row))

@@ -35,20 +35,20 @@ It runs on two AWS servers behind a load balancer, saves its history in PostgreS
 
 ### Part 1: the scan
 
-![The scan in twelve steps: arrive, check that it is text, get a thread, read it, check the sender, links, wording and attachments, add points, compare with the live list and the history, and give a score](docs/images/scan.png)
+![The scan in twelve steps: arrive, check that it is text, get a worker, read it, check the sender, links, wording and attachments, add points, check the links again with the live list, compare with the history, and give a score](docs/images/scan.png)
 
 | Step | What happens | Why |
 | --- | --- | --- |
 | **1. It arrives** | It takes one of 40 places on the server. All of them together may hold 20 MB, and one email 10 MB. When it's full, the visitor gets "We're very busy right now" | Emails wait in memory. A quick "no" is better than a server that falls for everyone |
 | **2. Is it text?** | The content is checked, not the file's name. A PDF, picture or zip is refused | A file's name can lie |
-| **3. A thread** | One of two threads takes it. A scan may use 5 seconds and 200 MB | An email built to keep us busy can't freeze the server |
+| **3. It gets a worker** | Two workers (threads) start together with the app and wait for emails. Each scans one email at a time, with at most 5 seconds and 200 MB | No time is lost on starting a worker, and an email built to keep us busy can't freeze the server |
 | **4. Read it** | [`postal-mime`](https://github.com/postalsys/postal-mime) splits it into sender, subject, text and attachments. Links are collected from the HTML and from the text, including `www.` ones | Every check needs different parts |
 | **5. Sender** | Did the mail provider confirm the sender (SPF, DKIM, DMARC)? Does the address copy a company, like `paypa1`? Does "Netflix" write from Gmail? | Anyone can write any name in "From" |
-| **6. Links** | Where does each one really go? A number instead of a name, a copied name, a hidden address, a shortener, a different site than the one shown | We never open a link. Its address is enough |
+| **6. Links** | Where does each one really go? A number instead of a name, a copied name, a hidden address, a shortener, a different site than the one shown. Compared with [our own lists](#what-we-look-for): 334 companies, 240 shorteners, 17 risky endings and free page services | We never open a link. Its address is enough |
 | **7. Wording** | Pressure, threats, requests for private details, prizes and "dear customer" | In English and Hebrew, and partly in German, French, Spanish and Portuguese |
 | **8. Attachments** | Programs, documents with hidden code, web pages, and `invoice.pdf.exe` | We look only at the name, and never run anything |
 | **9. Points** | Each sign adds points. The same kind counts only once | Ten bad links aren't ten reasons |
-| **10. Live list** | The links are compared with about 128,000 phishing sites that are online today | The list is in the server's memory, so no address from your email is sent to anyone |
+| **10. Links again: the live list** | The links are compared with about 128,000 phishing sites that are online now. The list is downloaded again every 6 hours | It's big and keeps changing, so the server keeps one copy outside the workers, and checks it after they finish. No address from your email is sent to anyone |
 | **11. History** | Did you already get phishing from this sender, or with this link? | The more you check, the more it knows. It learns only from your own checks |
 | **12. Score** | The result is saved and shown. **30** is suspicious, and **60** is likely phishing | Without the database you still get a score, only without the history |
 
