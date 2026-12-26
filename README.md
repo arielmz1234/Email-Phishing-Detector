@@ -270,8 +270,23 @@ These pictures are from the test that broke the site. The page answers the quest
 
 **The app's logs** are in the CloudWatch log group `/phishing-check/app`, one JSON line for each request and each scan. They never contain the email's text.
 
-**Six alarms send an email:** a server is down, our app returned an error, nobody answered, the site is slow, the CPU is high, or a result wasn't saved.
-The last one reads the logs, because without the database the site still answers "OK", and only our app knows that something is missing.
+### The six alarms
+
+A dashboard helps only when somebody looks at it. An alarm watches one number every minute and sends an email when it's bad, and another when it's fine again.
+
+| Alarm | Goes off when | Where to look first | Did it really go off? |
+| --- | --- | --- | --- |
+| `server-down` | Fewer than 2 healthy servers, for 2 minutes | The events: is AWS already starting a new one? | Yes, when I stopped the app on a server |
+| `no-answer` | The load balancer got no proper answer from a server, even once | The servers' health, then the logs | Yes, in the same test |
+| `app-errors` | Our app itself answered with an error, even once. "We're very busy" counts too | The logs | Yes, when the load tests were too fast |
+| `history-not-saved` | Someone got a score that wasn't saved, even once | The database | Yes. It found [Problem 3](#problem-3-the-test-said-0-failed-and-an-alarm-didnt-agree) |
+| `slow` | The slowest 5% take over 2 seconds, for 3 minutes | CPU, then the database | Not yet |
+| `high-cpu` | The servers' average CPU is over 80%, for 5 minutes | How many requests arrive | Not yet. It reached 91% in the first load tests, but only for a minute |
+
+- **Why do some wait and others don't?** One error already hurt someone, so one is enough. A short CPU peak hurts nobody, so it has to last 5 minutes. On a big site I'd use a percentage of the requests, and not a single error.
+- **Why does `history-not-saved` read the logs?** Without the database the site still answers "OK", so the load balancer sees nothing wrong. Only our app knows, so CloudWatch counts its log line "history not saved".
+- **What if there's no number at all?** No visitors means no errors, and that's fine. But no number for healthy servers means there are no servers, so that alarm goes off.
+- **An alarm is slower than AWS itself.** When I stopped the app, the load balancer protected visitors within 20 seconds, and the alarms went off minutes later. AWS does the repair, and the alarm tells me to find out why it happened.
 
 ### Grafana: where it started, and now an extra
 
