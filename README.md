@@ -212,9 +212,23 @@ The same test in CloudWatch:
 
 On the left, the green hills are the one-minute tests up to 800 a second, then 5 minutes at 600, and 5 minutes at 400. The **small red bump** after the first hill is the 1,000: people who were refused. On the right, the answers were slowest at that same moment.
 
-- **Why did 700 do worse than 800?** The database slows down in short bursts, and in that minute more emails arrived during one.
-- **Is the database too small?** It doesn't look like it. Its CPU reached only about 50%, while all 10 connections to it were open. So I'd first try more connections, and saving many results in one command.
+- **Why did 700 do worse than 800?** The database slows down in short bursts, and in that minute more emails arrived during one. I repeated both four times, and each of them was the worse one twice.
+- **Would more database connections help?** I tried, and it got worse. See the next part.
 - **What I haven't proved:** the bursts often come 15 seconds apart, like PostgreSQL's housekeeping, so that's my main suspect. At 1,000, I suspect the main part of our app, which receives every request alone.
+
+#### I tried 10 connections, and went back to 5
+
+All the connections were busy while the database's CPU was only at about 50%, so more connections looked like the next fix. I tested it on the same evening, on the same database. Each round was 600, 700 and 800 emails a second, a minute each:
+
+| Connections from each server | Results not saved, in each round | Together |
+| --- | --- | --- |
+| **5** | 5.9%, 1.7%, and after going back: 3.1%, 3.5% | **3.6%** |
+| 10 | 15.9%, 15.9%, 16.5% | 16.2% |
+
+- **10 was over 4 times worse.** Two of its three rounds also stopped early, because the slowest answers took over 2 seconds.
+- **It wasn't luck or a tired database.** When I went back to 5, it was good again.
+- **Why?** Results were lost on both servers at the same moments, so it's the database that pauses. More connections don't add power to it, only more work at once. It was also shorter on memory with 10, and that's my best guess for the reason.
+- **What I'd try next:** saving many results in one command, so the database has less to do.
 
 <details>
 <summary><b>How the test works, and with which emails</b></summary>
@@ -561,7 +575,7 @@ This project is built for a demo: easy to open, cheap, and easy to delete. For r
 
 | Today | In production | Why |
 | --- | --- | --- |
-| Up to 5 database connections from each server, and results saved one by one | More connections, and saving many results together | In the load tests, saving was the first thing that couldn't keep up |
+| Results are saved one by one | Saving many results together | In the load tests, saving was the first thing that couldn't keep up, and [more connections made it worse](#i-tried-10-connections-and-went-back-to-5) |
 | One NAT Gateway | A NAT in every zone | If its zone fails, the site still works, but the other server can't send logs |
 | The app uses the database's main user | A smaller user, only for this table | If the app is hacked, less can be damaged |
 | CloudFront's free address, which changes | A domain of our own | One link that never changes, for people and for the add-on |

@@ -83,7 +83,31 @@ connections or the servers' CPU ran out first.
 
 **With 1 MB attachments:** 6 a second worked, 95% under 248 ms. That's about as fast as the home connection could send them, so the site's limit is higher and unknown.
 
-**What we'd try next:** more than 5 database connections for each server, and saving many results together in one command.
+## 5 or 10 database connections?
+
+All 10 connections (5 from each server) were busy while the database's CPU was at about 50%, so we tried 10 from each server. Only that number
+changed. Each round was 600, 700 and 800 emails a second, a minute each, on 26 December 2026. The rounds are in the order they ran:
+
+| Round | Connections from each server | Not saved at 600 | at 700 | at 800 | Whole round |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 5 | 0% | 12.4% | 4.7% | 5.9% |
+| 2 | 5 | 1.0% | 3.1% | 1.2% | 1.7% |
+| 3 | 10 | 16.6% | 4.8% | 39.0%, stopped after 29 seconds | 15.9% |
+| 4 | 10 | 7.5% | 44.4%, stopped after 24 seconds | - | 15.9% |
+| 5 | 10 | 19.8% | 6.2% | 23.3% | 16.5% |
+| 6 | 5 | 0.7% | 1.1% | 6.7% | 3.1% |
+| 7 | 5 | 2.6% | 2.9% | 4.8% | 3.5% |
+
+**Together: 3.6% not saved with 5, and 16.2% with 10. So we stayed with 5.** Rounds 3 and 4 stopped by themselves, because the slowest 5% of the
+answers took over 2 seconds. At most 0.2% of the emails got no score in any step.
+
+- **It wasn't time or a bigger table:** after going back to 5, rounds 6 and 7 were good again.
+- **The pauses are in the database:** almost every time, both servers lost results in the same 5 seconds.
+- **The likely reason, not proved:** memory. The database used up to 76 MB of its disk as extra memory with 10,
+  up to 46 MB in the first rounds with 5, and 50 to 60 MB in the last ones.
+- Most unsaved results had the same reason as before, "too many scans are waiting for the database". About 2% of them waited over 3 seconds for a connection.
+
+**What we'd try next:** saving many results together in one command, so the database has less to do.
 
 ## Where the time goes
 

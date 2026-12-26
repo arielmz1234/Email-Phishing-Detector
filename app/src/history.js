@@ -47,7 +47,7 @@ const CREATE_TABLE = `
 // The address, user and password come from the standard PGHOST, PGUSER, PGPASSWORD... variables.
 export function createHistory(log, settings = {}) {
   const pool = new pg.Pool({
-    max: 5,
+    max: 5, // 10 was tested too, and our small database saved less: see load-test/RESULTS.md
     connectionTimeoutMillis: 3000,
     query_timeout: 3000,
     ...settings,
