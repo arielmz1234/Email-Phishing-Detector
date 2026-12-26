@@ -85,6 +85,26 @@ from the table above.
 - By the formula `false_name` could get 50 points now. It stays at 40, because our normal emails have few senders with
   a company's name.
 
+Some of the phishing_pot and mailing list emails in this comparison were also used to choose the points, so it only compares two versions.
+The fair test of the current version is below.
+
+## A new test of version 1.0.8
+
+Measured on 26 December 2026, only on emails that weren't used to choose the points. We downloaded the collections again, so there are
+more emails than before. The list of known phishing sites isn't counted.
+
+| Emails | How many | Suspicious or worse | Likely phishing |
+| --- | --- | --- | --- |
+| Phishing, Nazario 2025 | 454 | 53.1% | 24.4% |
+| Phishing, phishing_pot 2026 | 7,497 | 56.5% | 27.3% |
+| Normal, mailing lists 2026, without GitHub notifications | 3,112 | 1.2% (36) | 0.1% (3) |
+| Normal, GitHub notifications sent from Apache's address | 709 | 100% | 3.0% (21) |
+
+- **All the GitHub notifications are flagged.** The detector knows GitHub as a company, and "someone (via GitHub)" writes from
+  `git@apache.org`. Together with them, 19.5% of the normal emails get a warning.
+- **Some of the other 36 may be real phishing** that was sent to a public list, like "IONOS Support" writing through Apache's lists.
+- The newsletters weren't tested again.
+
 ## What we still miss
 
 This part was measured with 1.0.6. About half of the phishing emails in the test get under 30 points. We scanned them again with the full check on

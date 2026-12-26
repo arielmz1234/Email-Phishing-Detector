@@ -488,18 +488,22 @@ A few signs were too rare to count, or needed limits, and got points by judgment
 
 ### How good is it?
 
-Version 1.0.7, on samples of real emails. The detector hasn't changed since:
+The current version, on real emails:
 
-| Emails | Got a warning | "Likely phishing" |
-| --- | --- | --- |
-| Phishing, Nazario 2025 | 53.5% | 24.9% |
-| Phishing, phishing_pot | 47.4% | 26.9% |
-| Honest, public mailing lists | 12.5% | 0.3% |
+| Emails | How many | Got a warning | "Likely phishing" |
+| --- | --- | --- | --- |
+| Phishing, Nazario 2025 | 454 | 53.1% | 24.4% |
+| Phishing, phishing_pot 2026 | 7,497 | 56.5% | 27.3% |
+| Honest, public mailing lists 2026 | 3,112 | 1.2% | 0.1% |
+| Honest, GitHub notifications in those lists | 709 | 100% | 3.0% |
 
-Many of the honest warnings are GitHub notifications sent from Apache's own address, so they really do look like a borrowed name.
-The test with emails that weren't used to choose the points is in [`POINTS.md`](app/src/data/POINTS.md#the-test).
+**The test was fair,** because the emails that were used to calculate the points weren't used in the test.
 
-**It misses about half of the phishing emails, and it's better to say so.** I read 50 of the missed ones: 32 were casinos, prizes, dating and other advertising, and not fake logins.
+**The GitHub notifications have their own row,** because all of them got a warning. The sender's name mentions GitHub, but they're sent from Apache's address, `git@apache.org`. A company's name with someone else's address is exactly what a scammer's email looks like, so the detector is wrong here.
+
+The details are in [`POINTS.md`](app/src/data/POINTS.md#a-new-test-of-version-108).
+
+**It misses almost half of the phishing emails, and it's better to say so.** I read 50 of the missed ones: 32 were casinos, prizes, dating and other advertising, and not fake logins.
 Others are calm, with no threat and sometimes no link. We could warn about more of them, but then more honest emails would be called suspicious.
 
 ### Sources
