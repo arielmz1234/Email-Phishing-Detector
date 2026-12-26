@@ -85,9 +85,9 @@ n += box(112, 462, 200, 60, 'Server a', 'indigo', 'private, port 3000') + box(44
 n += path('M212 522V582') + path('M548 522V552H212', False)
 n += box(112, 584, 200, 60, 'Database', 'green', 'PostgreSQL, port 5432') + box(448, 584, 200, 60, 'Standby copy', 'green', 'takes over by itself')
 n += path('M312 614H446')
-n += box(112, 684, 200, 50, 'NAT Gateway', 'amber', 'the way out', 16)
-n += path('M112 492H84V709H110') + path('M648 492H680V709H314')
-n += path('M212 734V806H860V750', True)
+n += ''.join(box(x, 684, 200, 50, 'NAT Gateway', 'amber', 'the way out', 16) for x in (112, 448))
+n += path('M112 492H84V709H110') + path('M648 492H676V709H650')
+n += path('M548 734V806', False) + path('M212 734V806H860V750')
 n += box(752, 652, 216, 96, '', 'amber') + ''.join(text(860, 680 + i * 25, t, 15, color=TINTS['amber'][1], anchor='middle') for i, t in enumerate(('Docker image', 'Database password', 'Logs and numbers')))
 n += path('M860 652V586') + box(752, 524, 216, 60, 'CloudWatch', 'blue', 'keeps logs and numbers')
 n += path('M860 524V486', False) + ''.join(box(752, 324 + i * 56, 216, 44, t) for i, t in enumerate(('Dashboard', 'Alarm emails', 'Grafana')))
@@ -116,10 +116,10 @@ for label, color in KEY:
 pictures['time'] = (575, svg(575, t))
 
 # --- Cost -----------------------------------------------------------------------------------------
-COST = [('NAT Gateway', 1.22), ('Database, two copies', 0.96), ('Load balancer', 0.81), ('Two app servers', 0.52), ('Grafana server', 0.26), ('CPU and memory numbers', 0.18), ('Disks and alarms', 0.09), ('CloudFront', 0)]
-c = title('What a day costs: $4.04', 'With everything on. Prices for Stockholm, December 2026, before the free amounts.')
+COST = [('Two NAT Gateways', 2.45), ('Database, two copies', 0.96), ('Load balancer', 0.81), ('Two app servers', 0.52), ('Grafana server', 0.26), ('CPU and memory numbers', 0.18), ('Disks and alarms', 0.09), ('CloudFront', 0)]
+c = title('What a day costs: $5.27', 'With everything on. Prices for Stockholm, December 2026, before the free amounts.')
 for i, (name, price) in enumerate(COST):
-    y, w = 102 + i * 42, 580 * price / 1.22
+    y, w = 102 + i * 42, 580 * price / 2.45
     c += text(32, y + 21, name, 16) + (f'<path d="M280 {y}h{w - 4:.1f}a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4h-{w - 4:.1f}z" fill="{BLUE}"/>' if price else '')
     c += text(290 + w, y + 21, f'${price:.2f}' if price else 'only when emails come', 16)
 pictures['cost'] = (460, svg(460, c))

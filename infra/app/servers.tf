@@ -1,7 +1,7 @@
 variable "image_version" {
   description = "The version of the app's image. It has to be in ECR already."
   type        = string
-  default     = "1.0.8"
+  default     = "1.0.9"
 }
 
 data "aws_ecr_repository" "app" {

@@ -5,7 +5,7 @@ Everything runs in `eu-north-1` (Stockholm) and is split into two Terraform proj
 | Project | What it creates | Time |
 |---|---|---|
 | `foundation` | Network, database, image storage, cost warnings, the address for alarm emails | About 20 minutes, so it's created in advance |
-| `app` | NAT Gateway, two servers, their permissions, load balancer, CloudFront (HTTPS), alarms, event log, CloudWatch dashboard, Grafana | A few minutes, so it's created during the demo |
+| `app` | A NAT Gateway in each zone, two servers, their permissions, load balancer, CloudFront (HTTPS), alarms, event log, CloudWatch dashboard, Grafana | A few minutes, so it's created during the demo |
 
 ## Create everything
 
@@ -36,7 +36,7 @@ AWS sends an email to confirm the address for the alarms. Click the link in it, 
 `app/servers.tf`.
 
 ```
-bash push-image.sh 1.0.8
+bash push-image.sh 1.0.9
 ```
 
 **4. Servers and load balancer.** The last line shows the website's address. New servers need a few

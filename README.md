@@ -41,10 +41,10 @@ It runs on two AWS servers behind a load balancer, saves its history in PostgreS
 
 | Step | What happens | Why |
 | --- | --- | --- |
-| **1. It arrives** | It takes one of 40 places on the server. All of them together may hold 20 MB, and one email 10 MB. When it's full, the visitor gets "We're very busy right now" | Emails wait in memory. A quick "no" is better than a server that falls for everyone |
+| **1. It arrives** | It takes one of 40 places on the server. All of them together may hold 20 MB, and one email 10 MB. Only what really arrived counts, and an upload that takes over 90 seconds is stopped. When it's full, the visitor gets "We're very busy right now" | Emails wait in memory. A quick "no" is better than a server that falls for everyone, and a slow upload doesn't hold up the others |
 | **2. Is it text?** | The website checks the file's name, and the server checks what's inside. A PDF, picture or zip is refused | A name can lie, and anyone can skip the website and send a file straight to the server |
 | **3. It gets a worker** | Two workers (threads) start together with the app and wait for emails. Each scans one email at a time, with at most 5 seconds and 200 MB | No time is lost on starting a worker, and an email built to keep us busy can't freeze the server |
-| **4. Read it** | [`postal-mime`](https://github.com/postalsys/postal-mime) splits it into sender, subject, text and attachments. Links are collected from the HTML and from the text (http, https, www) | Every check needs different parts |
+| **4. Read it** | [`postal-mime`](https://github.com/postalsys/postal-mime) splits it into sender, subject, text and attachments. Many emails have a plain version and an HTML one, and we check the words and links of both (http, https, www) | Every check needs different parts. A mail app shows only one version, so a scammer could hide the threats in the one we skip |
 | **5. Sender** | Did the mail provider confirm the sender (SPF, DKIM, DMARC)? Does the address [copy a company's name](#how-we-catch-a-copied-name), like `paypa1`? Does "Netflix" write from Gmail? | Anyone can write any name in "From" |
 | **6. Links** | Where does each one really go? A number instead of a name, a copied name, a hidden address, a shortener, a different site than the one shown. Compared with [our own lists](#what-we-look-for): 334 companies, 240 shorteners, 17 risky endings and free page services | We never open a link. Its address is enough |
 | **7. Wording** | [Suspicious phrases](#what-we-look-for): pressure, threats, requests for private details, prizes and "dear customer" | In English and Hebrew, and partly in German, French, Spanish and Portuguese |
@@ -58,7 +58,7 @@ It runs on two AWS servers behind a load balancer, saves its history in PostgreS
 
 ### Part 2: the network
 
-![The road in AWS: browser or Gmail add-on, CloudFront, load balancer, two private servers in two zones, the database with a standby copy, and the NAT Gateway as the way out](docs/images/network.png)
+![The road in AWS: browser or Gmail add-on, CloudFront, load balancer, two private servers in two zones, the database with a standby copy, and a NAT Gateway in each zone as the way out](docs/images/network.png)
 
 | Stop | What it does | Who may connect to it |
 | --- | --- | --- |
@@ -66,13 +66,21 @@ It runs on two AWS servers behind a load balancer, saves its history in PostgreS
 | **Load balancer** | Sends each request to the next healthy server. It asks each one "are you OK?" every 10 seconds | Only CloudFront's addresses, port 80 |
 | **Two servers** (`t3.micro`) | Run our Docker container, one in each zone. They have no public address. Auto Scaling replaces a broken one | Only the load balancer, port 3000 |
 | **Database** (PostgreSQL on RDS) | Keeps the history, encrypted. A standby copy in the other zone takes over by itself | Only the two servers, port 5432 |
-| **NAT Gateway** | The servers' way out: download the image, get the password, send logs, refresh the live list | Nobody from outside |
+| **NAT Gateway**, one in each zone | The servers' way out: download the image, get the password, send logs, refresh the live list | Nobody from outside |
 
 **How it's protected**
 
 - **No password in the code.** The servers get the database password from Secrets Manager, and AWS changes it every week. The app needs no restart.
 - **No keys and no SSH.** Each server has an IAM role with only what it needs: one password, one image storage, one log group.
 - **The rules name groups and not addresses,** so a new server works without changing anything.
+
+**Why each zone has its own NAT Gateway.** A NAT Gateway lives in one zone. If both servers used the same one and its zone failed, the server in the other zone would lose its way out too:
+
+- **No replacement.** Auto Scaling would start a new server, but it couldn't sign in to download our image, so the app would never start.
+- **No history.** The app couldn't get the password for new database connections. People would still get a score, but it wouldn't be saved.
+- **No logs,** exactly when I need them most.
+
+With one in each zone, the zone that's left has everything it needs. The second one costs about $1.22 a day while the project is on.
 
 ![Two app servers in two zones, and Grafana's server](docs/screenshots/16-ec2-servers.png)
 
@@ -84,7 +92,7 @@ It runs on two AWS servers behind a load balancer, saves its history in PostgreS
 
 ## 2. What each step costs
 
-![A day costs 4.04 dollars: NAT Gateway 1.22, database 0.96, load balancer 0.81, two app servers 0.52, Grafana 0.26, CPU and memory numbers 0.18, disks and alarms 0.09](docs/images/cost.png)
+![A day costs 5.27 dollars: two NAT Gateways 2.45, database 0.96, load balancer 0.81, two app servers 0.52, Grafana 0.26, CPU and memory numbers 0.18, disks and alarms 0.09](docs/images/cost.png)
 
 Most of the money is for things that are simply **on**. What an email adds depends mainly on its **size**, so this is for small ones:
 
@@ -95,12 +103,12 @@ Most of the money is for things that are simply **on**. What an email adds depen
 | The scan itself, on two servers | $0.52 | Up to $0.04 for extra CPU |
 | Database, two copies | $0.96 | Up to $0.43 for each month we keep them |
 | Logs in CloudWatch | $0 | $0.29 |
-| The way out (NAT), mostly for those logs | $1.22 | $0.03 |
+| The way out (a NAT in each zone), mostly for those logs | $2.45 | $0.03 |
 
 **Where these numbers come from:** I measured the sizes in a test with 460,000 small emails, and multiplied them by AWS's prices for Stockholm. 9 in 10 emails were 0.6 KB, and 1 in 10 was about 100 KB, so about 11 KB on average.
 
-- **A million small emails cost about $1.30** at 300 a second. That includes about $0.16 for the hour that everything is on, and one month of keeping the results.
-- **It would pass the $100 budget if it stayed on for a whole month** (about $123). So the project is split in two: I delete the expensive part when I finish, and the history stays.
+- **A million small emails cost about $1.30** at 300 a second. That includes about $0.20 for the hour that everything is on, and one month of keeping the results.
+- **It would pass the $100 budget if it stayed on for a whole month** (about $160). So the project is split in two: I delete the expensive part when I finish, and the history stays.
 - **Paused, it costs about $0.18 a day.**
 
 ---
@@ -391,7 +399,7 @@ You need [Terraform](https://developer.hashicorp.com/terraform/install), the [AW
 | 3. Choose who gets the alarm emails | Create `infra/foundation/terraform.tfvars` with one line: `alert_email = "you@example.com"` | It stays out of Git. Without it, Terraform asks for the address |
 | 4. Network and database | In `infra/foundation`: `terraform init`, then `terraform apply` | About 20 minutes, once |
 | 5. Agree to get the alarm emails | Click the link in the email that AWS sent you | Without the click, no alarm emails arrive |
-| 6. Upload the app | In `infra`: `bash push-image.sh 1.0.8` | A few minutes |
+| 6. Upload the app | In `infra`: `bash push-image.sh 1.0.9` | A few minutes |
 | 7. Servers, load balancer, monitoring | In `infra/app`: `terraform init`, then `terraform apply` | A few minutes |
 | 8. Open the site, and choose [`phishing.eml`](app/samples/phishing.eml). It should get 100 | `terraform output -raw website` | New servers need a few minutes to start |
 | 9. Open the dashboard | `terraform output -raw dashboard` | Numbers appear after a minute or two |
@@ -456,7 +464,7 @@ Indicators found: 8
 | Node.js and Express | Python with Flask or FastAPI | A small app, in the language I know better (both would work the same) |
 | A Docker image | Installing on each server | Both servers run exactly what I tested |
 | Auto Scaling Group with exactly two servers | Two servers by hand | A broken server is replaced while I sleep |
-| Private servers with one NAT Gateway | Public servers, or a NAT in every zone | Nobody can reach the servers directly. A second NAT costs about $37 a month |
+| Private servers, with a NAT Gateway in each zone | Public servers, or one NAT for both zones | Nobody can reach the servers directly, and [when one zone fails, the other still has a way out](#part-2-the-network) |
 | PostgreSQL on RDS | MySQL on RDS | It's comfortable for saving a list of warning signs that changes from email to email (both would work the same) |
 | A standby copy of the database | A single copy | The history survives when a zone fails |
 | CloudFront for HTTPS | A certificate on the load balancer | A free `https://` address without buying a domain |
@@ -573,7 +581,7 @@ A few signs were too rare to count, or needed limits, and got points by judgment
 
 ### How good is it?
 
-The current version, on real emails:
+Version 1.0.8, on real emails (1.0.9 finds [a few more](app/src/data/POINTS.md#version-109-both-versions-of-an-email)):
 
 | Emails | How many | Got a warning | "Likely phishing" |
 | --- | --- | --- | --- |
@@ -613,7 +621,7 @@ This project is built for a demo: easy to open, cheap, and easy to delete. For r
 | --- | --- | --- |
 | Results are saved one by one | Saving many results together | In the load tests, saving was the first thing that couldn't keep up, and [more connections made it worse](#i-tried-10-connections-and-went-back-to-5) |
 | The smallest database machine | A bigger one | It's [the first thing that runs out](#the-real-bottleneck-the-small-database-machine) |
-| One NAT Gateway | A NAT in every zone | If its zone fails, the site still works, but the other server can't send logs |
+| The limits are for each server | A limit for each visitor too, for example with AWS WAF | One person can't take all the places |
 | The app uses the database's main user | A smaller user, only for this table | If the app is hacked, less can be damaged |
 | CloudFront's free address, which changes | A domain of our own | One link that never changes, for people and for the add-on |
 | HTTPS up to CloudFront, and HTTP from there to the load balancer | A certificate for our domain on the load balancer too | The email is encrypted on the whole road to the load balancer |

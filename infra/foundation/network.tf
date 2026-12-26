@@ -5,7 +5,7 @@ resource "aws_vpc" "main" {
   tags                 = { Name = local.name }
 }
 
-# Public: for the load balancer and the NAT Gateway.
+# Public: for the load balancer and the NAT Gateways.
 resource "aws_subnet" "public" {
   for_each          = local.zones
   vpc_id            = aws_vpc.main.id
@@ -53,7 +53,7 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-# The app project adds the route to the internet, because the NAT Gateway costs money every hour.
+# The app project adds the route to the internet, because NAT Gateways cost money every hour.
 resource "aws_route_table" "servers" {
   for_each = local.zones
   vpc_id   = aws_vpc.main.id
@@ -66,7 +66,7 @@ resource "aws_route_table_association" "servers" {
   route_table_id = aws_route_table.servers[each.key].id
 }
 
-# A free private route to S3, where ECR keeps the images, so downloads don't go through the NAT Gateway.
+# A free private route to S3, where ECR keeps the images, so downloads don't go through a NAT Gateway.
 resource "aws_vpc_endpoint" "s3" {
   vpc_id          = aws_vpc.main.id
   service_name    = "com.amazonaws.eu-north-1.s3"
