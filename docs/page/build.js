@@ -49,9 +49,10 @@ const readme = readFileSync(join(ROOT, "README.md"), "utf8").replace(/\r\n/g, "\
 const [opening, ...chapters] = readme.split(/^(?=## )/m);
 
 // The page has its own title, menu and result, so these parts of the README aren't repeated.
+// Neither is the README's link to this page.
 const [, introduction, contents] = opening.match(/^# .+\n\n([\s\S]+?)\n\n([\s\S]+)$/m);
 const [menu] = contents.match(/^\*\*Contents:\*\*.+$/m);
-const summary = contents.replace(menu, "").replace(/^!\[.+\n/m, "");
+const summary = contents.replace(menu, "").replace(/^!\[.+\n/m, "").replace(/^\*\*\[Read this as a web page\].+\n/m, "");
 const menuLinks = [...menu.matchAll(/\[(?:\d+\. )?(.+?)\]\((#.+?)\)/g)];
 
 const email = readFileSync(join(ROOT, "app/samples/phishing.eml"), "utf8");

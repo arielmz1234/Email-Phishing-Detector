@@ -5,6 +5,8 @@
 A website and a Gmail add-on that check an email for phishing and explain every point of the score.
 It runs on two AWS servers behind a load balancer, saves its history in PostgreSQL, is built with Terraform and watched with CloudWatch.
 
+**[Read this as a web page](https://arielmz1234.github.io/Email-Phishing-Detector/)**, with the website's design and animations.
+
 **In short**
 
 - **Five checks, one score from 0 to 100:** sender, links, wording, attachments, and what you received before.
