@@ -51,6 +51,30 @@ after the switch started, and the history worked again without anyone touching t
 
 Memory stayed safe too: 60 very big emails at once used 407 of the 700 MB.
 
+## Where the time goes
+
+Measured with 1.0.8 on a normal computer (Ryzen 5 5600X), the middle value of many scans. The small AWS servers are slower.
+
+| Step | Phishing sample, 0.6 KB | Newsletter with 60 links, 13 KB | 100 KB of text | 5 MB attachment |
+| --- | --- | --- | --- | --- |
+| Read the email (postal-mime, text, links) | 0.23 ms | 0.46 ms | 0.92 ms | 60.5 ms |
+| Sender | 0.04 ms | 0.07 ms | 0.05 ms | 0.08 ms |
+| Links | 0.05 ms | 1.88 ms | 0.02 ms | under 0.01 ms |
+| Wording | 0.02 ms | 0.13 ms | 2.34 ms | 0.01 ms |
+| Attachments, points | 0.01 ms | under 0.01 ms | under 0.01 ms | 0.01 ms |
+| Clues for the history (fingerprint, sites) | 0.02 ms | 0.07 ms | 0.08 ms | 11.6 ms |
+| **The whole scan, with the trip to its thread and back** | **0.5 ms** | **2.7 ms** | **3.6 ms** | **76 ms** |
+
+| On real AWS, up to 300 a second (25 December 2026) | Half faster than |
+| --- | --- |
+| Our server's whole answer, measured by the load balancer | about 9 ms |
+| What the visitor waits, measured by the load test | about 91 ms |
+
+So about 80 of the 91 ms are the trip between a home in Israel and Stockholm. Inside the server, most of the 9 ms is probably the
+database (two searches and one save). We worked that out from the numbers above and didn't time it separately on AWS.
+
+The load test's emails are small (9 in 10 are 0.6 KB, 1 in 10 is 100 KB). With big attachments the site holds far fewer a second.
+
 ## Before and after the lighter scans, a minute at each speed
 
 | Scans per second | Version | Half faster than | 95% faster than | Failed |
