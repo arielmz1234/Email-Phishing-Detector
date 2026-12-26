@@ -191,6 +191,7 @@ ALTER TABLE scans SET (
 | 700 | 1 minute | 29 of 42,000 | 9% |
 | 800 | 1 minute | 0 | 2% |
 | **1,000** | stopped after 16 seconds | **7%** | 14% |
+| 1,000, later that day | 1 minute, twice | 0.7% and 1.7% | 25% and 20% |
 
 Even at 1,000 a second no server crashed. The ones it couldn't take got "We're very busy right now. Please try again in a moment", and after the test the site worked again by itself.
 
@@ -214,7 +215,23 @@ On the left, the green hills are the one-minute tests up to 800 a second, then 5
 
 - **Why did 700 do worse than 800?** The database slows down in short bursts, and in that minute more emails arrived during one. I repeated both four times, and each of them was the worse one twice.
 - **Would more database connections help?** I tried, and it got worse. See the next part.
-- **What I haven't proved:** the bursts often come 15 seconds apart, like PostgreSQL's housekeeping, so that's my main suspect. At 1,000, I suspect the main part of our app, which receives every request alone.
+- **What I haven't proved:** at 1,000, I suspect the main part of our app, which receives every request alone.
+
+#### The real bottleneck: the small database machine
+
+CloudWatch showed the database's CPU at about 50%, but that's an average of a whole minute. So I sent 700 emails a second, four times for 3 minutes, and measured inside the database 4 times a second:
+
+| Inside the database | Normal moment | During a pause |
+| --- | --- | --- |
+| CPU still free | 37% | **4%** |
+| Busy with the operating system's own work | 24% | **56%** |
+| Waiting for the disk | 34% | 28% |
+| Busy with our questions | 5% | 13% |
+| Results saved each second | 653 | **334** |
+
+For about half a second at a time, the machine had almost nothing left, and 98% of the lost results were around those moments. Our questions were only a small part of its work. It's AWS's smallest database, with 2 cores and 1 GB of memory.
+
+I first suspected PostgreSQL's housekeeping, so I turned it off and on during the same load. The pauses came either way, so that wasn't the reason.
 
 #### I tried 10 connections, and went back to 5
 
@@ -227,7 +244,7 @@ All the connections were busy while the database's CPU was only at about 50%, so
 
 - **10 was over 4 times worse.** Two of its three rounds also stopped early, because the slowest answers took over 2 seconds.
 - **It wasn't luck or a tired database.** When I went back to 5, it was good again.
-- **Why?** Results were lost on both servers at the same moments, so it's the database that pauses. More connections don't add power to it, only more work at once. It was also shorter on memory with 10, and that's my best guess for the reason.
+- **Why?** More connections don't add power to the database, only more work for the same small machine.
 - **What I'd try next:** saving many results in one command, so the database has less to do.
 
 <details>
@@ -576,6 +593,7 @@ This project is built for a demo: easy to open, cheap, and easy to delete. For r
 | Today | In production | Why |
 | --- | --- | --- |
 | Results are saved one by one | Saving many results together | In the load tests, saving was the first thing that couldn't keep up, and [more connections made it worse](#i-tried-10-connections-and-went-back-to-5) |
+| The smallest database machine | A bigger one | It's [the first thing that runs out](#the-real-bottleneck-the-small-database-machine) |
 | One NAT Gateway | A NAT in every zone | If its zone fails, the site still works, but the other server can't send logs |
 | The app uses the database's main user | A smaller user, only for this table | If the app is hacked, less can be damaged |
 | CloudFront's free address, which changes | A domain of our own | One link that never changes, for people and for the add-on |

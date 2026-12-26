@@ -74,7 +74,8 @@ Tested on 26 December 2026, still from one home computer. It had no trouble send
 
 **What ran out first: saving to the database.** Every unsaved scan had the same reason, "too many scans are waiting for the database". They
 came in short bursts of a second or two. In the 5-minute run at 600, most bursts were about 15 seconds apart or a multiple of it. PostgreSQL's
-housekeeping also wakes up every 15 seconds by default, so it's the main suspect, but we didn't prove it. The database's own CPU was at most 49%.
+housekeeping also wakes up every 15 seconds by default, so we suspected it, and later ruled it out (see below). The database's own CPU was at most 49%, as an
+average of a minute.
 
 At 1,000 a second, half of the answers took over 339 ms inside our server, and usually it's 9 ms. We didn't find out whether the 5 database
 connections or the servers' CPU ran out first.
@@ -103,11 +104,38 @@ answers took over 2 seconds. At most 0.2% of the emails got no score in any step
 
 - **It wasn't time or a bigger table:** after going back to 5, rounds 6 and 7 were good again.
 - **The pauses are in the database:** almost every time, both servers lost results in the same 5 seconds.
-- **The likely reason, not proved:** memory. The database used up to 76 MB of its disk as extra memory with 10,
-  up to 46 MB in the first rounds with 5, and 50 to 60 MB in the last ones.
 - Most unsaved results had the same reason as before, "too many scans are waiting for the database". About 2% of them waited over 3 seconds for a connection.
 
 **What we'd try next:** saving many results together in one command, so the database has less to do.
+
+## The real bottleneck: the small database machine
+
+On the same evening we measured inside the database 4 times a second (`pg_proctab` and `pg_stat_activity`), with a test copy of the app that isn't
+in this project. PostgreSQL's housekeeping of our table was turned on and off in turns:
+
+| Emails a second | How long | Housekeeping | No score | Not saved |
+| --- | --- | --- | --- | --- |
+| 700 | 3 minutes | on | 0 | 6.2% |
+| 700 | 3 minutes | off | 0 | 3.4% |
+| 700 | 3 minutes | on | 0 | 6.6% |
+| 700 | 3 minutes | off | 0 | 7.1% |
+| 1,000 | 1 minute | on | 0.7% | 24.8% |
+| 1,000 | 1 minute | off | 1.7% | 20.2% |
+
+In the four runs at 700, a pause is a moment when a simple question to the database took over 0.1 seconds:
+
+| Inside the database | Normal moment | During a pause |
+| --- | --- | --- |
+| CPU free | 37% | 4% |
+| CPU used by the operating system | 24% | 56% |
+| CPU waiting for the disk | 34% | 28% |
+| CPU used by PostgreSQL itself | 5% | 13% |
+| Results saved each second | 653 | 334 |
+
+- **98% of the unsaved results** were within about a second of a pause.
+- **Housekeeping isn't the reason:** 6.4% weren't saved with it on, 5.2% with it off, and the pauses came either way.
+- **Between the pauses,** about 6 in 10 busy connections were waiting for their result to be written to the disk.
+- **Not proved:** why the operating system gets so busy. We wanted to try a database with double the memory, but AWS's free plan doesn't allow it.
 
 ## Where the time goes
 
