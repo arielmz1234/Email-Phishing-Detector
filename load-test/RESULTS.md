@@ -77,8 +77,8 @@ came in short bursts of a second or two. In the 5-minute run at 600, most bursts
 housekeeping also wakes up every 15 seconds by default, so we suspected it, and later ruled it out (see below). The database's own CPU was at most 49%, as an
 average of a minute.
 
-At 1,000 a second, half of the answers took over 339 ms inside our server, and usually it's 9 ms. We didn't find out whether the 5 database
-connections or the servers' CPU ran out first.
+At 1,000 a second, half of the answers took over 339 ms inside our server, and usually it's 9 ms. We suspect the main part of the app, which
+receives every request alone. It was about 70% busy in later runs at that speed, so this isn't proved.
 
 **How exact is this?** The servers' logs had 1 to 2% fewer lines than the emails we sent, so the unsaved numbers can be a little higher.
 

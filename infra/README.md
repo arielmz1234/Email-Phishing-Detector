@@ -92,7 +92,8 @@ docker run -it --rm -v "${PWD}/load-test:/project/load-test:ro" -v "${PWD}/app/s
 
 The results so far are in `load-test/RESULTS.md`.
 
-To choose other speeds, add `-e STEPS=14,16,18,20` before `grafana/k6`. Watch it in Grafana. An alarm email about app errors is expected if the servers reach their limit.
+With these speeds the site stays fast. To get near its limit, add `-e STEPS=300,600,800` before `grafana/k6`, and `-e SECONDS=300` for
+5 minutes at each speed. Watch it on the dashboard. Alarm emails about unsaved scans or app errors are expected near the limit.
 
 ## Release a new version
 
